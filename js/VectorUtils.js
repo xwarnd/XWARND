@@ -169,6 +169,13 @@
 			return (Math.acos(Math.sin(lat1Rad) * Math.sin(lat2Rad) + Math.cos(lat1Rad) * Math.cos(lat2Rad) * Math.cos(lon2Rad - lon1Rad))) * 180.0 / PI;
 		}
 
+		lengthSquared(v)
+		{
+			return (v.x * v.x) +
+				(v.y * v.y) +
+				(v.z * v.z);
+		}
+
 		length(vec)
 		{
 			return Math.sqrt(Math.pow(vec.x, 2) + Math.pow(vec.y, 2) + Math.pow(vec.z, 2));
@@ -1229,6 +1236,132 @@
 			);
 		}
 
+	
+	generateParallelSegments(original, count, minDist, maxDist, minSeparation)
+	{
+		if (count <= 0)
+			return [];
+
+		if (minDist < 0.0 ||
+			maxDist < minDist ||
+			minSeparation < 0.0)
+		{
+			throw new Error("Invalid distance parameters");
+		}
+
+		// Direction of the original segment.
+		let direction = original.B.subtract(original.A);
+
+		let segmentLength = vecUtils.length(direction);
+
+		if (segmentLength === 0.0)
+			throw new Error("Original segment has zero length");
+
+		let axis =
+			direction.multiply(1.0 / segmentLength);
+
+		// Find a vector that isn't parallel to the axis.
+		let reference;
+
+		if (Math.abs(axis.x) < 0.9)
+			reference = new Vector3D(1.0, 0.0, 0.0);
+		else
+			reference = new Vector3D(0.0, 1.0, 0.0);
+
+		// Two perpendicular unit vectors.
+		let u =
+			vecUtils.normalize(vecUtils.cross(axis, reference));
+
+		let v =
+			vecUtils.cross(axis, u);
+
+		let offsets = [];
+
+		let result = [];
+
+		const maxAttemptsPerSegment = 10000;
+
+		for (let i = 0; i < count; ++i)
+		{
+			let accepted = false;
+
+			for (let attempt = 0;
+				attempt < maxAttemptsPerSegment;
+				++attempt)
+			{
+				// rand() -> [0, 1)
+				let random01 = Math.random();
+
+				// Random angle around the original segment.
+				let angle =
+					random01 * 2.0 * Math.PI;
+
+				// Another random value for the radius.
+				random01 = Math.random();
+
+				// Uniform distribution over the annular area.
+				let distance =
+					Math.sqrt(
+						minDist * minDist +
+						random01 *
+						(maxDist * maxDist -
+						minDist * minDist));
+
+				// Direction perpendicular to the original segment.
+				let offsetDirection =
+					u.multiply(Math.cos(angle))
+					.add(v.multiply(Math.sin(angle)));
+
+				let offset =
+					offsetDirection.multiply(distance);
+
+				// Check distance from all previously generated
+				// segments.
+				let collision = false;
+
+				for (const existingOffset of offsets)
+				{
+					let difference =
+						offset.subtract(existingOffset);
+
+					if (vecUtils.lengthSquared(difference) <
+						minSeparation * minSeparation)
+					{
+						collision = true;
+						break;
+					}
+				}
+
+				if (collision)
+					continue;
+
+				// Apply the exact same offset to both endpoints.
+				let segment = new Segment();
+
+				segment.A =
+					original.A.add(offset);
+
+				segment.B =
+					original.B.add(offset);
+
+				result.push(segment);
+				offsets.push(offset);
+
+				accepted = true;
+				break;
+			}
+
+			if (!accepted)
+			{
+				// No valid position found after maximum attempts.
+				// This segment is skipped.
+			}
+		}
+
+		return result;
+	}
+
+
 		generateConstrainedSegment_3(
 			tgt,
 			points,
@@ -1293,6 +1426,7 @@
 
 		generateSurroundingSegments_2(center, N, disp)
 		{
+
 			if (N <= 0)
 				return [];
 
@@ -1311,6 +1445,8 @@
 			let tmp = (Math.abs(u.x) < 0.9)
 				? new Vector3D(1, 0, 0)
 				: new Vector3D(0, 1, 0);
+
+
 
 			let v1 = u.cross(tmp).normalize();
 			let v2 = u.cross(v1);
@@ -1593,8 +1729,7 @@
 				let segmentDistance =
 					this.DistanceToNearestSegment_2(candidate, segments);
 
-				if (segmentDistance >= minSegmentClearance &&
-					segmentDistance <= maxDistance)
+				if (segmentDistance >= minSegmentClearance && segmentDistance <= maxDistance)
 				{
 					return {
 						success: true,

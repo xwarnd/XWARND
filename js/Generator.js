@@ -112,6 +112,8 @@ class GenericDebrief
 			"You completed all assigned objectives.",
 			"Primary objectives achieved.",
 			"Mission accomplished.",
+			"Victory is ours.",
+			"The mission was a success.",
 		];
 
 		return(completed_1[rand() % completed_1.length]);
@@ -307,7 +309,8 @@ class GenericDebrief
 				"The enemy base was successfully neutralized.",
 				"Intelligence confirms the Imperial base had been completely destroyed.",
 				"The strike achieved total destruction of the Imperial facility.",
-				"You destroyed the Imperial base."
+				"You destroyed the Imperial base.",
+				"You helped take out a vital Imperial base."
 			];
 
 			let achievements_pt_2 =
@@ -338,6 +341,7 @@ class GenericDebrief
 			[
 				"We did much damage to the staging area.",
 				"The strike took out many of the Empire's TIE Fighters.",
+				"You took out multiple enemy Starfighters.",
 				"Our assault hammered the Imperial base.",
 				"Multiple enemy targets destroyed."
 			];
@@ -370,7 +374,9 @@ class GenericDebrief
 			[
 				"You helped seize the enemy supplies. ",
 				"You protected the capture operation. ",
-				"You held off the Imperials long enough for recovery craft to complete its mission. "
+				"You held off the Imperials long enough for recovery craft to complete its mission. ",
+				"You helped with the recovery operation. ",
+				"You were instrumental to the operation. "
 			];
 
 			let achievements =
@@ -389,7 +395,8 @@ class GenericDebrief
 			let achievements_pt_2 =
 			[
 				"This operation represents both a tactical and strategic victory.",
-				"We've shown the empire we can strike anywhere, anytime."
+				"We've shown the empire we can strike anywhere, anytime.",
+				"This is a great tactical victory.",
 			];
 
 			let part1 = "";
@@ -472,7 +479,6 @@ class GenericDebrief
 
 		return(closingRemarks_1[rand() % closingRemarks_1.length]);
 	}
-
 
 	admin()
 	{
@@ -586,6 +592,15 @@ class BriefingWrapper
 		mission.briefingInts[mission.briefingStringCount] = ref;
 		mission.briefingStringCount++;
 		//
+
+		this.briefingItems.push(cur);
+		this.briefingItemTimes.push(timeSeconds);
+	}
+
+	doHideBoxes(timeSeconds)
+	{
+		let cur = new BriefingItem();
+		cur.type = TYPE_HIDE_BOXES;
 
 		this.briefingItems.push(cur);
 		this.briefingItemTimes.push(timeSeconds);
@@ -1834,7 +1849,7 @@ class MissionType1_Seize_Container
 			briefingWrapper.addIcon(MINE_A, icon4_ref, IFF_IMPERIAL, NORTH, 0, 1, 0.0);
 			briefingWrapper.addIcon(MINE_A, icon5_ref, IFF_IMPERIAL, NORTH, 0, -1, 0.0);
 
-			let pts_1 = [ "Mines have been deployed. Destroy them.", "Clear the defensive minefield.", "Clear the enemy minefield.", "Neutralize the enemy minefield."];
+			let pts_1 = [ "Mines have been deployed. Destroy them.", "Clear the defensive minefield.", "Clear the enemy minefield.", "Neutralize the enemy minefield.", "Destroy any enemy mines."];
 			let pt_1 = pts_1[rand() % pts_1.length];
 
 			briefingWrapper.addSpecificBriefingText(pt_1, currentTime);
@@ -1917,7 +1932,10 @@ class MissionType1_Seize_Container
 			let str2 = "";
 			str2 = "Destroy any TIE escorts.\n";
 
-			let txts = [ str1, str2 ];
+			let str3 = "";
+			str3 = "Neutralize any enemy starfighters.\n";
+
+			let txts = [ str1, str2, str3 ];
 
 			let txt = txts[rand() % txts.length];
 
@@ -4007,9 +4025,8 @@ class MissionType2_SS_Recovery
 				//	10000))
 				//{
 				//	newFg.setStartPoint(0, outPoint);
-			//	}
+				//}
 	
-
 			let shipCount = 1;
 			newFg.team = TEAM_HYPER;
 			newFg.startRegion = REGION_1;
@@ -4068,7 +4085,7 @@ class MissionType2_SS_Recovery
 			{
 				str += "Your wingmen consist of: \n ";
 
-				for (var a = 0; a < wingMen.size(); a++)
+				for (var a = 0; a < wingMen.length; a++)
 				{
 					str += "  -" + wingMen[a] + "\n";
 				}
@@ -6036,8 +6053,1941 @@ class MissionType3_Base_Attack
 		this.radioMessages();
 		this.briefing();
 	}
+};
+
+class MissionType4_Await
+{
+	//Misc
+	playerCraftType;
+	playerFlightGroup;
+	playerSquadron;
+	playerCraftName;
+
+	//Friendlies
+	aiSquadronSkill;
+	aiSquadronWarheads;
+	aiSquadronShipCount = 2;
+	playerWarheads;
+	commandShipType;
+	warship;
+	warshipClass = FRIGATE;
+
+	//FG determinant switches
+	gunboats_1;
+	gunboats_2;
+	transports;
+
+	capitalShip;
+
+	withdrawCondition = MUST_HAVE_50_PERCENT_SHIELDS;
+
+	rebelSS_2 = -1;
+
+	transport_type;
+
+	boardingCraftType;
+
+	tgtShipType;
+	mines;
+
+	arrivalDelaySeconds = 30;
+	arrivalDelayMinutes = 2;
+
+	greenGroupDelayMinutes = 0;
+	greenGroupDelaySeconds = 30;
+
+	star_destroyer_attack = false;
+	starfighter_attack = false;
+	frigate_attack = false;
+
+	starDestroyer;
+	greenGroup;
+
+	radioMessages()
+	{
+		{
+			let curMsg = new InflightMessage();
+
+			let msgs = [ INFLIGHT_BEGIN_YOUR_PATROL_STAY_ALERT, INFLIGHT_STAY_ALERT_KEEP_A_SHARP_EYEOUT_FOR_ANY_INCOMING_CRAFT ];
+			let msg = msgs[rand() % msgs.length];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = 3 + rand() % 5;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_AT_LEAST_ONE_OF;
+			curMsg.target_1 = TARGET_FLIGHT_GROUP;
+			curMsg.detail_1 = this.playerFlightGroup;
+			curMsg.targetQualifier_1 = MUST_ARRIVE;
+			mission.messages.push(curMsg);
+		}
+
+		{
+			let curMsg = new InflightMessage();
+
+			let msgs = [ INFLIGHT_OUR_COMMAND_SHIP_IS_TAKING_HITS ];
+			let msg = msgs[rand() % msgs.length];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_AT_LEAST_ONE_OF;
+			curMsg.target_1 = TARGET_FLIGHT_GROUP;
+			curMsg.detail_1 = generator.defiance;
+			curMsg.targetQualifier_1 = MUST_BE_ATTACKED;
+			mission.messages.push(curMsg);
+		}
+		
+		{
+			let curMsg = new InflightMessage();
+
+			let msgs = [ INFLIGHT_THE_TASK_FORCE_HAS_JUST_DROPPED_OUT_OF_HYPERSPACE_GOOD_WORK, INFLIGHT_THE_CONVOY_HAS_ARRIVED, INFLIGHT_GOOD_WORK, INFLIGHT_SUPERB_WORK ];
+			let msg = msgs[rand() % msgs.length];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_100_PERCENT_OF;
+			curMsg.target_1 = TARGET_TEAM;
+			curMsg.detail_1 = TEAM_REBEL_2;
+			curMsg.targetQualifier_1 = MUST_ARRIVE;
+			mission.messages.push(curMsg);
+		}
+
+		/*
+		if(this.star_destroyer_attack)
+		{
+			let curMsg = new InflightMessage();
+
+			let msgs = [ INFLIGHT_AN_IMPERIAL_STARDESTROYER_HAS_ENTERED_THE_SYSTEM ];
+			let msg = msgs[rand() % msgs.length];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_AT_LEAST_ONE_OF;
+			curMsg.target_1 = TARGET_FLIGHT_GROUP;
+			curMsg.detail_1 = this.starDestroyer;
+			curMsg.targetQualifier_1 = MUST_ARRIVE;
+			mission.messages.push(curMsg);
+		}
+		*/
+
+		if (this.starfighter_attack)
+		{
+			let curMsg = new InflightMessage();
+
+			let msgs = [ INFLIGHT_BATTLESTATIONS_IMPERIAL_CRAFT_HAVE_ENTERED_THE_AREA ];
+			let msg = msgs[rand() % msgs.length];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_AT_LEAST_ONE_OF;
+			curMsg.target_1 = TARGET_IFF;
+			curMsg.detail_1 = IFF_IMPERIAL;
+			curMsg.targetQualifier_1 = MUST_ARRIVE;
+			mission.messages.push(curMsg);
+		}
+
+		if (this.frigate_attack)
+		{
+			let curMsg = new InflightMessage();
+
+			let msgs = [ INFLIGHT_BATTLESTATIONS_IMPERIAL_CRAFT_HAVE_ENTERED_THE_AREA, INFLIGHT_WEVE_GOT_IMPERIAL_WARSHIPS_EMERGING_FROM_HYPERSPACE ];
+			let msg = msgs[rand() % msgs.length];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_AT_LEAST_ONE_OF;
+			curMsg.target_1 = TARGET_FLIGHT_GROUP;
+			curMsg.detail_1 = this.warship;
+			curMsg.targetQualifier_1 = MUST_ARRIVE;
+			mission.messages.push(curMsg);
+		}
+
+		if (this.frigate_attack || this.star_destroyer_attack)
+		{
+			let curMsg = new InflightMessage();
+
+			let msgs = [ INFLIGHT_GREAT_WORK_YOUVE_BEATEN_OFF_THE_IMPERIAL_ATTACK, INFLIGHT_WELL_DONE, INFLIGHT_SUPERB_WORK, INFLIGHT_EXCELLENT_WORK, INFLIGHT_GOOD_WORK ];
+			let msg = msgs[rand() % msgs.length];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_100_PERCENT_OF;
+			curMsg.target_1 = TARGET_TEAM;
+			curMsg.detail_1 = TEAM_IMPERIAL_2;
+			curMsg.targetQualifier_1 = MUST_COME_AND_GO;
+
+			curMsg.conditionRegion_2 = REGION_1;
+			curMsg.condition_2 = CONDITION_100_PERCENT_OF;
+			curMsg.target_2 = TARGET_TEAM;
+			curMsg.detail_2 = TEAM_IMPERIAL_1;
+			curMsg.targetQualifier_2 = MUST_COME_AND_GO;
+
+			mission.messages.push(curMsg);
+		}
+	
+		if (this.starfighter_attack)
+		{
+			let curMsg = new InflightMessage();
+
+			let msgs = [ INFLIGHT_GREAT_WORK_YOUVE_BEATEN_OFF_THE_IMPERIAL_ATTACK, INFLIGHT_WELL_DONE, INFLIGHT_SUPERB_WORK, INFLIGHT_EXCELLENT_WORK, INFLIGHT_GOOD_WORK];
+			let msg = msgs[rand() % msgs.length];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_100_PERCENT_OF;
+			curMsg.target_1 = TARGET_TEAM;
+			curMsg.detail_1 = TEAM_IMPERIAL_2;
+			curMsg.targetQualifier_1 = MUST_BE_DESTROYED;
+
+			mission.messages.push(curMsg);
+		}
+
+		/*
+		{
+			InflightMessage curMsg;
+
+			vector <int> msgs = { INFLIGHT_THIS_IS_GREEN_LEADER_WERE_READY_TO_ENGAGE, INFLIGHT_GREEN_GROUP_HERE_WERE_READY_TO_ASSIST, INFLIGHT_THIS_IS_GREEN_LEADER_WERE_LAUNCHING_NOW };
+			int msg = msgs[rand() % msgs.size()];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = 0;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_AT_LEAST_ONE_OF;
+			curMsg.target_1 = TARGET_FLIGHT_GROUP;
+			curMsg.detail_1 = greenGroup;
+			curMsg.targetQualifier_1 = MUST_ARRIVE;
+			mission.messages.push_back(curMsg);
+		}
+		*/
+
+		/*
+		if (starfighter_attack || frigate_attack)
+		{
+			InflightMessage curMsg;
+
+			vector <int> msgs = { INFLIGHT_BATTLESTATIONS_IMPERIAL_CRAFT_HAVE_ENTERED_THE_AREA };
+			int msg = msgs[rand() % msgs.size()];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_AT_LEAST_ONE_OF;
+			curMsg.target_1 = TARGET_IFF;
+			curMsg.detail_1 = IFF_IMPERIAL;
+			curMsg.targetQualifier_1 = MUST_ARRIVE;
+			mission.messages.push_back(curMsg);
+		}
+
+		if (starfighter_attack)
+		{
+			InflightMessage curMsg;
+
+			vector <int> wavFiles;
+
+			wavFiles.push_back(INFLIGHT_GOOD_WORK);
+			wavFiles.push_back(INFLIGHT_EXCELLENT_WORK);
+			wavFiles.push_back(INFLIGHT_SUPERB_WORK);
+			wavFiles.push_back(INFLIGHT_WELL_DONE);
+			wavFiles.push_back(INFLIGHT_GREAT_WORK_YOUVE_BEATEN_OFF_THE_IMPERIAL_ATTACK);
+
+			int msg = rand() % wavFiles.size();
+
+			curMsg.wavFileRef = wavFiles[msg];
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_100_PERCENT_OF;
+			curMsg.target_1 = TARGET_TEAM;
+			curMsg.detail_1 = TEAM_IMPERIAL_2;
+			curMsg.targetQualifier_1 = MUST_BE_DESTROYED;
+			mission.messages.push_back(curMsg);
+		}
+		else
+		{
+			InflightMessage curMsg;
+
+			vector <int> wavFiles;
+
+			wavFiles.push_back(INFLIGHT_EXCELLENT_WORK);
+			wavFiles.push_back(INFLIGHT_WELL_DONE);
+			wavFiles.push_back(INFLIGHT_GREAT_WORK_YOUVE_BEATEN_OFF_THE_IMPERIAL_ATTACK);
+
+			int msg = rand() % wavFiles.size();
+
+			curMsg.wavFileRef = wavFiles[msg];
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_100_PERCENT_OF;
+			curMsg.target_1 = TARGET_TEAM;
+			curMsg.detail_1 = TEAM_IMPERIAL_3;
+			curMsg.targetQualifier_1 = MUST_BE_DESTROYED;
+
+			curMsg.conditionRegion_2 = REGION_1;
+			curMsg.condition_2 = CONDITION_100_PERCENT_OF;
+			curMsg.target_2 = TARGET_FLIGHT_GROUP;
+			curMsg.detail_2 = capitalShip;
+			curMsg.targetQualifier_2 = withdrawCondition;
+
+			mission.messages.push_back(curMsg);
+		}
+
+		if (transport_type == DELTA_TRANSPORT)
+		{
+			InflightMessage curMsg;
+			curMsg.wavFileRef = INFLIGHT_WEVE_GOT_IMPERIAL_TRANSPORTS_ON_AN_ATTACK_VECTOR;
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+			curMsg.delaySeconds = 3 + rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_AT_LEAST_ONE_OF;
+			curMsg.target_1 = TARGET_SHIP_TYPE;
+			curMsg.detail_1 = DELTA_TRANSPORT + 1;
+			curMsg.targetQualifier_1 = MUST_ARRIVE;
+			mission.messages.push_back(curMsg);
+		}
+
+		if (transport_type == ESCORT_SHUTTLE)
+		{
+			InflightMessage curMsg;
+			curMsg.wavFileRef = INFLIGHT_ENEMY_ESCORT_SHUTTLES_ENTERING_THE_AREA;
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+			curMsg.delaySeconds = 3 + rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_AT_LEAST_ONE_OF;
+			curMsg.target_1 = TARGET_SHIP_TYPE;
+			curMsg.detail_1 = ESCORT_SHUTTLE + 1;
+			curMsg.targetQualifier_1 = MUST_ARRIVE;
+			mission.messages.push_back(curMsg);
+		}
+
+		if (transport_type == ASSAULT_TRANSPORT)
+		{
+			InflightMessage curMsg;
+			curMsg.wavFileRef = INFLIGHT_ENEMY_ASSAULT_TRANSPORTS_HAVE_ENTERED_THE_AREA;
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+			curMsg.delaySeconds = 3 + rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_AT_LEAST_ONE_OF;
+			curMsg.target_1 = TARGET_SHIP_TYPE;
+			curMsg.detail_1 = ASSAULT_TRANSPORT + 1;
+			curMsg.targetQualifier_1 = MUST_ARRIVE;
+			mission.messages.push_back(curMsg);
+		}
+		*/
+	}
+
+	TIELaunchSS()
+	{
+		let distances = [ DISTANCE_NEAR, DISTANCE_FAR, DISTANCE_VERY_FAR ];
+
+		let r = distances[rand() % distances.length];
+
+		let wpLength = utils.random_2(3.5, 7);
+
+		let offsetFromCentroid = 2.4;
+
+		let warship_arrival_delay = 10 + rand() % 50;
+
+		if (r == DISTANCE_NEAR)
+		{
+			offsetFromCentroid = 2.33 + utils.random_2(0, 1.5);
+		}
+		else if (r == DISTANCE_FAR)
+		{
+			offsetFromCentroid = 3.33 + utils.random_2(0, 1.4);
+		}
+		else if (r == DISTANCE_VERY_FAR)
+		{
+			offsetFromCentroid = 4 + utils.random_2(0, 2.5);
+		}
+
+		//let spherical1 = vecUtils.toSpherical(this.hyperPoint2.x, this.hyperPoint2.y, this.hyperPoint2.z);
+		let maxRandomAngle = 1;
+
+		//Opposite player bouy +/- maxRandomAngle (No avoidance at the mo
+		//spherical1.x += 180 * PI / 180;//utils.random_2(-maxRandomAngle * PI / 180, (maxRandomAngle * 2 * PI / 180));
+		//spherical1.y += 0 * PI / 180;//utils.random_2(-maxRandomAngle * PI / 180, (maxRandomAngle * 2 * PI / 180));
+
+		let oppositePhi = rand() % 360;//Math.PI - spherical1.x;
+		let oppositeTheta = rand() % 360;//spherical1.y + Math.PI;
+
+		let segmentLength = 5;
+
+		let tmpSeg = vecUtils.orthogonalSegment(new Vector3D(0,0,0), offsetFromCentroid, oppositePhi, oppositeTheta, segmentLength);
+
+		{
+			let newFg = new FlightGroup();
+			newFg.shipType = this.warshipClass;
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, false);
+			newFg.iff = IFF_IMPERIAL;
+			newFg.team = TEAM_IMPERIAL_2;
+			newFg.player = 0;
+			newFg.roleEnabled = true;
+			newFg.setStartPoint(0, tmpSeg.A);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.startRegion_FromHyperspace = true;
+			newFg.arrivalDelayMinutes = 0;
+			newFg.arrivalDelaySeconds = 30;
+			newFg.hyperspaceDeparturePos = tmpSeg.A;
+			newFg.useHyperspaceDepart = true;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 1;
+			newFg.roleEnabled = false;
+
+			newFg.setArrivalCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_ARRIVE, warship_arrival_delay);
+
+			//if(rand() % 100 < 50)
+			{
+				newFg.setDepartureCondition(CONDITION_100_PERCENT_OF, TARGET_FLIGHT_GROUP, REGION_1, flightGroups_2.length, MUST_HAVE_25_PERCENT_SHIELDS, rand() % 10);
+			}
+
+			newFg.abortMissionWhen = ABORT_50_PERCENT_SHIELDS;
+		
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_SS_PATROL_ATTACK, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_1, TEAM_REBEL_1, REGION_1, THROTTLE_100, SPEED_10, 0, 0, tmpSeg.B);
+			}
+
+			this.warshipName = newFg.name;
+			this.warship = flightGroupCount;
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		//Warship wingman
+		//if (rand() % 100 < 33)
+		//{
+			//vector <int> ships = { CORVETTE, MODIFIED_CORVETTE};
+			//int ship = ships[rand() % ships.size()];
+			//generator.warshipWingman(warship, ship, 0.2);
+		//}
+
+		//Standard TIE launch (player target)
+		{
+			let tiePos = tmpSeg.A;
+			tiePos.z += 0.12;
+
+			let newFg = new FlightGroup();
+			newFg.shipType = generator.getTIEFighterOrInterceptor();
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, false);
+			newFg.iff = IFF_IMPERIAL;
+			newFg.team = TEAM_IMPERIAL_1;
+			newFg.skill = SKILL_NOVICE;
+			newFg.player = 0;
+			newFg.setStartPoint(0, tiePos);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.arriveFromMotherShip = true;
+			newFg.motherShip = this.warship;
+			newFg.arrivalDelayMinutes = 0;
+			newFg.arrivalDelaySeconds = 10;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 3;
+			newFg.waveCount = 3;
+			newFg.roleEnabled = false;
+
+			newFg.setArrivalCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_2, this.warship, MUST_ARRIVE, 7 + rand() % 25);
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_1, TEAM_REBEL_1, REGION_2, THROTTLE_100, SPEED_DEFAULT, 0, 0, new Vector3D(2,2,2));
+			}
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		//TIE launch (to target ship param 1)
+		{
+			let tiePos =  tmpSeg.A;
+			tiePos.z += 0.12;
+
+			let newFg = new FlightGroup();
+			newFg.shipType = generator.getTIEFighterOrInterceptor();
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, false);
+			newFg.iff = IFF_IMPERIAL;
+			newFg.team = TEAM_IMPERIAL_1;
+			newFg.skill = SKILL_NOVICE;
+			newFg.player = 0;
+			newFg.setStartPoint(0, tiePos);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.arriveFromMotherShip = true;
+			newFg.motherShip = this.warship;
+			newFg.arrivalDelayMinutes = 0;
+			newFg.arrivalDelaySeconds = 10;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 3;
+			newFg.waveCount = 3;
+			newFg.roleEnabled = false;
+
+			newFg.setArrivalCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_2, this.warship, MUST_ARRIVE, 7 + rand() % 25);
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_1, TEAM_REBEL_1, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0, new Vector3D(2,2,2));
+			}
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		//TIE launch (Bomber)
+		{
+			let tiePos = tmpSeg.A;
+			tiePos.z += 0.12;
+
+			let newFg = new FlightGroup();
+			newFg.shipType = TIE_BOMBER;
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, false);
+			newFg.iff = IFF_IMPERIAL;
+			newFg.team = TEAM_IMPERIAL_1;
+			newFg.skill = SKILL_NOVICE;
+			newFg.player = 0;
+			newFg.setStartPoint(0, tiePos);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.arriveFromMotherShip = true;
+			newFg.motherShip = this.warship;
+			newFg.arrivalDelayMinutes = 0;
+			newFg.arrivalDelaySeconds = 10;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 3;
+			newFg.waveCount = 3;
+			newFg.warheads = WARHEADS_ADV_TORPEDO;
+			newFg.roleEnabled = false;
+
+			newFg.setArrivalCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_2, this.warship, MUST_ARRIVE, 7 + rand() % 25);
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_2, TEAM_REBEL_2, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0, new Vector3D(2,2,2));
+			}
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+	}
 
 
+	generateRandomPoints(count, minX, maxX, minY, maxY, minDistance)
+	{
+		let points = [];
+		let maxAttempts = 10000;
+
+		while (points.length < count)
+		{
+			let point = {
+				x: minX + Math.random() * (maxX - minX),
+				y: minY + Math.random() * (maxY - minY)
+			};
+
+			let valid = true;
+
+			for (let p of points)
+			{
+				let dx = point.x - p.x;
+				let dy = point.y - p.y;
+
+				let distance = Math.sqrt(dx * dx + dy * dy);
+
+				if (distance < minDistance)
+				{
+					valid = false;
+					break;
+				}
+			}
+
+			if (valid)
+				points.push(point);
+
+			if (points.length < count && maxAttempts-- <= 0)
+				throw new Error("Unable to generate points satisfying minimum distance.");
+		}
+
+		return points;
+	}
+
+
+	correctIconRot(iconShip, NESW)
+	{
+		if (NESW == NORTH)
+		{
+			if (iconShip == SHUTTLE || iconShip == DELTA_TRANSPORT || iconShip == HEAVY_LIFTER || iconShip == DREADNAUGHT || iconShip == ESCORT_SHUTTLE || iconShip == B_WING || iconShip == MOBQUET_TRANSPORT || iconShip == ACTION_TRANSPORT || iconShip == MODIFIED_FRIGATE)
+			{
+				return 3;
+			}
+
+			if(iconShip == ASSAULT_FRIGATE)
+			{
+				return EAST;
+			}
+
+			return NORTH;
+		}
+
+		if (NESW == SOUTH)
+		{
+			if (iconShip == SHUTTLE || iconShip == DELTA_TRANSPORT || iconShip == HEAVY_LIFTER || iconShip == DREADNAUGHT || iconShip == B_WING || iconShip == ESCORT_SHUTTLE || iconShip == MOBQUET_TRANSPORT || iconShip == FRIGATE  || iconShip == ACTION_TRANSPORT || iconShip == FRIGATE || iconShip == MODIFIED_FRIGATE)
+			{
+				return 1;
+			}
+
+			return 2;
+		}
+
+		if (NESW == EAST)
+		{
+			if (iconShip == SHUTTLE || iconShip == HYPER_BOUY || iconShip == DELTA_TRANSPORT || iconShip == ESCORT_TRANSPORT || iconShip == HEAVY_LIFTER || iconShip == DREADNAUGHT || iconShip == B_WING || iconShip == ESCORT_SHUTTLE || iconShip == MOBQUET_TRANSPORT || iconShip == FRIGATE || iconShip == ACTION_TRANSPORT || iconShip == FRIGATE || iconShip == MODIFIED_FRIGATE)
+			{
+				return 4;
+			}
+
+			if (iconShip == STRIKE_CRUISER)
+			{
+				return 3;
+			}
+
+			return 3;
+		}
+
+		if (NESW == WEST)
+		{
+			if (iconShip == ESCORT_SHUTTLE || iconShip == HYPER_BOUY || iconShip == SHUTTLE || iconShip == DELTA_TRANSPORT || iconShip == ESCORT_TRANSPORT || iconShip == HEAVY_LIFTER || iconShip == DREADNAUGHT || iconShip == B_WING || iconShip == MOBQUET_TRANSPORT || iconShip == FRIGATE || iconShip == ACTION_TRANSPORT || iconShip == FRIGATE || iconShip == MODIFIED_FRIGATE)
+			{
+				return 0;
+			}
+
+			return 1;
+		}
+
+		return 0;
+	}
+
+
+
+	briefing()
+	{
+		let currentTime = 0;
+
+		let icon1_ref = 0;
+		let icon2_ref = 1;
+		let icon3_ref = 2;
+		let icon4_ref = 3;
+		let icon5_ref = 4;
+		let icon6_ref = 5;
+		let icon7_ref = 6;
+		let icon8_ref = 7;
+		let icon9_ref = 9;
+		let icon10_ref = 10;
+
+		//[Essential reset]
+		let briefingTxtMode = true;
+		briefingWrapper.reset();
+		mission.briefingStringCount_2 = 0;
+		mission.mapTextCount = 0;
+		//
+
+		//[Set mission name]
+
+		{
+			let names =
+			[
+				"Await task force",
+				"Defend the fleet",
+				"Protect the fleet",
+				"Fleet patrol",
+				"Await task force arrival",
+				"Combat Space Patrol"
+			]
+
+			mission.missionName = names[rand() % names.length];
+			missionTitles.push(mission.missionName);
+		}
+
+		//-----------------------------------------------------------------
+		//Choose icon & caption positions
+
+		let points = this.generateRandomPoints(4, -3, 3, -3, 3, 1.2)
+
+		//Positions to be flipped at random
+		let captionPos2 = [ -11.2, 2 ];
+		let iconPos1 = [ -2, 0 ];//Hyperbouy
+		let iconPos2 = [ -8, 1 ];
+		let iconPos3 = [ -8, -1 ];
+		let iconDir1 = EAST;
+		let iconDir2 = EAST;
+		let iconDir3 = EAST;
+
+		//Optionally flip horizontal
+		if (rand() % 100 < 50)
+		{
+			captionPos2 = [ 7.45, 2 ];
+			iconPos1 = [ 12, 0 ];//Hyperbouy
+			iconPos2 = [ 8, 1 ];
+			iconPos3 = [ 8, -1 ];
+
+			iconDir1 = WEST;
+			iconDir2 = WEST;
+			iconDir3 = WEST;
+		}
+
+		briefingWrapper.doZoom(100, 0);
+
+		briefingWrapper.addIcon(generator.rebelSS_2, icon2_ref, IFF_REBEL, this.correctIconRot(generator.rebelSS_2, NORTH), points[0].x, points[0].y, 0.0);
+		briefingWrapper.addIcon(generator.rebelSS_3, icon4_ref, IFF_REBEL, this.correctIconRot(generator.rebelSS_3, NORTH), points[3].x, points[3].y, 0.0);
+		briefingWrapper.addIcon(generator.commandShipType, icon1_ref, IFF_REBEL, this.correctIconRot(generator.commandShipType, NORTH), points[1].x, points[1].y, 0.0);
+		briefingWrapper.addIcon(this.playerCraftType, icon6_ref, IFF_REBEL, this.correctIconRot(this.playerCraftType, NORTH), points[2].x, points[2].y, 0.0);
+
+		//Generate text pt 1
+		{
+			let pts_1 = [ "In this mission you will fly point until our task force arrives. ", "Provide space superiority around the fleet until our taskforce arrives. ", "Defend the fleet until our taskforce arrives. ", "An Alliance task force is to rendevous with our fleet. You will patrol the area until it arrives. " ];
+			let pt_1 = pts_1[rand() % pts_1.length];
+
+			//vector <string> pts_2 = { "an Imperial supply cache." };
+			//string pt_2 = pts_2[rand() % pts_2.size()];
+
+			//vector <string> pts_3 = { " Your mission is to help seize this ship.", " Storm unit will be deployed to capture the ship.", " We will board and capture this ship." };
+			//string pt_3 = pts_3[rand() % pts_3.size()];
+
+			briefingWrapper.addSpecificBriefingText(pt_1, 0); //(pt_1 + pt_2 + pt_3, 0);
+		}
+
+		currentTime += 0.25;
+		briefingWrapper.doHighlightIcon(icon2_ref, 0, currentTime);
+		currentTime += 0.5;
+		briefingWrapper.doHighlightIcon(icon4_ref, 0, currentTime);
+		currentTime += 1;
+		briefingWrapper.doHighlightIcon(icon1_ref, 0,currentTime);
+		currentTime += 1;
+		briefingWrapper.doHideBoxes(currentTime);
+
+		currentTime += 2.5;
+		
+		/*
+		//if (generator.rebelSS_2 != -1)
+		{
+			if (rand() % 100 < 50)//Rand icon pos
+			{
+				briefingWrapper.addIcon(generator.rebelSS_2, icon2_ref, IFF_REBEL, NORTH, -1.0, 0, 0.0);
+			}
+			else
+			{
+				briefingWrapper.addIcon(generator.rebelSS_2, icon2_ref, IFF_REBEL, NORTH, 1.0, 0, 0.0);
+			}
+		}
+		*/
+		{
+			let strs = [ "You will fly " + generator.getShipString(this.playerCraftType) + " " + this.playerCraftName + ".\n\n",  "For this mission you will fly " + generator.getShipString(this.playerCraftType) + " " + this.playerCraftName + ".\n\n" ];
+			let str = strs[rand() % strs.length];
+
+			briefingWrapper.doHighlightIcon(icon6_ref, 0, currentTime);
+			briefingWrapper.addSpecificBriefingText(str, currentTime);
+		}
+
+		currentTime += 1.5;
+
+		briefingWrapper.doHideBoxes(currentTime);
+
+		{
+
+			let strs = [ "Keep our commandship safe.", "Cover our commandship.", "Defend our cruiser." ];
+			let str = strs[rand() % strs.length];
+
+			if(tourCommandShip == COMMAND_SHIP_LIBERTY)
+			{
+				strs.push("Defend the Liberty from attack.");
+			}
+
+			if(tourCommandShip == COMMAND_SHIP_DEFIANCE)
+			{
+				strs.push("Defend the Defiance from attack.");
+			}
+
+			if(tourCommandShip == COMMAND_SHIP_INDEPENDENCE)
+			{
+				strs.push("Defend the Independence from attack.");
+			}
+
+			briefingWrapper.addSpecificBriefingText(str, currentTime);
+		}
+
+		currentTime += 3.0;
+		briefingWrapper.doShowShipData(icon1_ref, currentTime)
+		currentTime += 5.0;
+		briefingWrapper.doHideShipData(icon1_ref, currentTime)
+
+		currentTime += 0.5;
+
+		{
+			let strs = [ "The convoy is due in 5 mins. Good luck!",  "Stay alert for incoming enemy craft!", "The convoy should arrive in 5 minutes. Stay sharp!", "Stay on point until our convoy arrives in about 5 mins." ];
+			let str = strs[rand() % strs.length];
+
+			briefingWrapper.addSpecificBriefingText(str, currentTime);
+		}
+
+		briefingWrapper.doHideBoxes(currentTime);
+
+		briefingWrapper.compile();
+	}
+
+	taskForceArrival()
+	{
+		let distances = { DISTANCE_NEAR, DISTANCE_FAR, DISTANCE_VERY_FAR };
+		let r = distances[rand() % distances.length];
+
+		let wpLength = utils.random_2(3.5, 7);
+
+		let offsetFromCentroid = 2.0;
+
+		if (r == DISTANCE_NEAR)
+		{
+			offsetFromCentroid = 1.6 + utils.random_2(0, 0.5);
+		}
+		else if (r == DISTANCE_FAR)
+		{
+			offsetFromCentroid = 2 + utils.random_2(0, 1);
+		}
+		else if (r == DISTANCE_VERY_FAR)
+		{
+			offsetFromCentroid = 3 + utils.random_2(0, 2);
+		}
+
+		let minClearence = 1.33;
+		let minDistToCentroidA = 1;//wp 1 min
+		let maxDistToCentroidA = 3;//wp 1 max
+		let minDistToCentroidB = 6;//Arrival min
+		let maxDistToCentroidB = 10;//Arrival max
+
+		let segment = vecUtils.generateConstrainedSegment_3(
+			new Vector3D(0, 0, 0),
+			[],
+			generator.avoidanceSegments,
+			minClearence,
+			minDistToCentroidA, maxDistToCentroidA,
+			minDistToCentroidB, maxDistToCentroidB
+		);
+
+		let segments = vecUtils.generateParallelSegments(segment, 3, 0.2, 1.0, 0.4);
+
+		{
+			let cruisers = [];
+			let cruiserNames = [];
+
+
+			if (tourCommandShip == COMMAND_SHIP_DEFIANCE)
+			{
+				cruisers = [MC80A, MC80];
+				cruiserNames = ["Independence", "Liberty"];
+			}
+
+			if (tourCommandShip == COMMAND_SHIP_INDEPENDENCE)
+			{
+				cruisers = [MC80A, MC80];
+				cruiserNames = ["Defiance", "Liberty"];
+			}
+
+			if (tourCommandShip == COMMAND_SHIP_LIBERTY)
+			{
+				cruisers = [MC80A, MC80A];
+				cruiserNames = ["Defiance", "Independence"];
+			}
+
+			let newFg = new FlightGroup();
+
+			//1) Mon Cal type capital ship
+			if(rand() % 100 < 50)
+			{
+				let craft = rand() % 2;
+
+				newFg.shipType = cruisers[craft];
+				newFg.name = cruiserNames[craft];
+			}
+			else
+			{
+				//2) Random capital ship
+				{
+					let cruisers = [MC40A, BULK_CRUISER, FRIGATE, CORVETTE];
+					let craft = cruisers[rand() % cruisers.length];
+					
+					newFg.shipType = craft;
+					newFg.name = generator.getSuitableName(newFg.shipType, IFF_REBEL, false);
+				}
+			}
+
+			newFg.iff = IFF_REBEL;
+			newFg.team = TEAM_REBEL_2;
+			newFg.player = 0;
+			newFg.roleEnabled = true;
+			newFg.setStartPoint(0, segments[0].B);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.startRegion_FromHyperspace = true;
+			newFg.arrivalDelayMinutes = this.arrivalDelayMinutes;
+			newFg.arrivalDelaySeconds = this.arrivalDelaySeconds;
+			//newFg.hyperspaceDeparturePos = segments[0].B;
+			//newFg.useHyperspaceDepart = true;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 1;
+			newFg.roleEnabled = false;
+			newFg.specialCargo = "";
+
+			newFg.setArrivalCondition_2(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_ARRIVE, this.arrivalDelayMinutes, this.arrivalDelaySeconds);
+
+			newFg.abortMissionWhen = ABORT_NEVER;
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_SS_PATROL_ATTACK, TARGET_IFF, TARGET_IFF, IFF_IMPERIAL, IFF_IMPERIAL, REGION_1, THROTTLE_20, SPEED_DEFAULT, 0, 0x01, segments[0].A);
+				orderUtils.addOrder(newFg, REGION_1, 1, ORDER_SS_HOLD_STATION, TARGET_IFF, TARGET_IFF, IFF_REBEL, IFF_REBEL, REGION_1, THROTTLE_0, SPEED_DEFAULT, 0, 0x01, segments[0].A);
+
+			}
+
+
+			newFg.goal1 = MUST_ARRIVE;
+			newFg.goal_1_main_text = newFg.name + " must arrive";
+			newFg.goal_1_fail_text = newFg.name + " must arrive";
+			newFg.goal_1_complete_text = newFg.name + " must arrive";
+			newFg.goal1Region = REGION_1;
+			newFg.must1 = MUST;
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		{
+			let newFg = new FlightGroup();
+			newFg.shipType = CORVETTE;
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_REBEL, false);
+			newFg.iff = IFF_REBEL;
+			newFg.team = TEAM_REBEL_2;
+			newFg.player = 0;
+			newFg.roleEnabled = true;
+			newFg.setStartPoint(0, segments[1].B);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.startRegion_FromHyperspace = true;
+			newFg.arrivalDelayMinutes = this.arrivalDelayMinutes;
+			newFg.arrivalDelaySeconds = this.arrivalDelaySeconds;
+			//newFg.hyperspaceDeparturePos = segments[1].B;
+			//newFg.useHyperspaceDepart = true;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 1;
+			newFg.roleEnabled = false;
+			newFg.specialCargo = "";
+
+			newFg.setArrivalCondition_2(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_ARRIVE, this.arrivalDelayMinutes, this.arrivalDelaySeconds);
+
+			newFg.abortMissionWhen = ABORT_NEVER;
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_SS_PATROL_ATTACK, TARGET_IFF, TARGET_IFF, IFF_IMPERIAL, IFF_IMPERIAL, REGION_1, THROTTLE_20, SPEED_DEFAULT, 0, 0x01, segments[1].A);
+				orderUtils.addOrder(newFg, REGION_1, 1, ORDER_SS_HOLD_STATION, TARGET_IFF, TARGET_IFF, IFF_REBEL, IFF_REBEL, REGION_1, THROTTLE_0, SPEED_DEFAULT, 0, 0x01, segments[0].A);
+			}
+
+			newFg.goal1 = MUST_ARRIVE;
+			newFg.goal_1_main_text = newFg.name + " must arrive";
+			newFg.goal_1_fail_text = newFg.name + " must arrive";
+			newFg.goal_1_complete_text = newFg.name + " must arrive";
+			newFg.goal1Region = REGION_1;
+			newFg.must1 = MUST;
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		{
+			let newFg = new FlightGroup();
+			newFg.shipType = FRIGATE;
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_REBEL, false);
+			newFg.iff = IFF_REBEL;
+			newFg.team = TEAM_REBEL_2;
+			newFg.player = 0;
+			newFg.roleEnabled = true;
+			newFg.setStartPoint(0, segments[2].B);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.startRegion_FromHyperspace = true;
+			newFg.arrivalDelayMinutes = this.arrivalDelayMinutes;
+			newFg.arrivalDelaySeconds = this.arrivalDelaySeconds;
+			//newFg.hyperspaceDeparturePos = segments[2].B;
+			//newFg.useHyperspaceDepart = true;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 1;
+			newFg.roleEnabled = false;
+			newFg.specialCargo = "";
+
+			//newFg.setArrivalCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, playerFlightGroup, MUST_ARRIVE, arrivalDelaySeconds);
+			newFg.setArrivalCondition_2(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_ARRIVE, this.arrivalDelayMinutes, this.arrivalDelaySeconds);
+			//newFg.setDepartureCondition(CONDITION_100_PERCENT_OF, TARGET_FLIGHT_GROUP, REGION_2, flightGroups.size(), MUST_HAVE_25_PERCENT_SHIELDS, delaySeconds);
+
+			newFg.abortMissionWhen = ABORT_NEVER;
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_SS_PATROL_ATTACK, TARGET_IFF, TARGET_IFF, IFF_IMPERIAL, IFF_IMPERIAL, REGION_1, THROTTLE_20, SPEED_DEFAULT, 0, 0x01, segments[2].A);
+				orderUtils.addOrder(newFg, REGION_1, 1, ORDER_SS_HOLD_STATION, TARGET_IFF, TARGET_IFF, IFF_REBEL, IFF_REBEL, REGION_1, THROTTLE_0, SPEED_DEFAULT, 0, 0x01, segments[0].A);
+			}
+
+			newFg.goal1 = MUST_ARRIVE;
+			newFg.goal_1_main_text = newFg.name + " must arrive";
+			newFg.goal_1_fail_text = newFg.name + " must arrive";
+			newFg.goal_1_complete_text = newFg.name + " must arrive";
+			newFg.goal1Region = REGION_1;
+			newFg.must1 = MUST;
+			
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+	}
+
+
+	//Desc: Generic bombers launching from Imp ship
+	impBomberLaunch(motherShip, targetType1, targetType2, targetDetail1, targetDetail2, angle)
+	{
+		let wp1 = new Vector3D();
+		wp1.x = flightGroups_2[motherShip].waypoints.WPRegion1[0].waypoints[0].x;
+		wp1.y = flightGroups_2[motherShip].waypoints.WPRegion1[0].waypoints[0].y;
+		wp1.z = flightGroups_2[motherShip].waypoints.WPRegion1[0].waypoints[0].z;
+
+		//wp1 = vecUtils.displaceVectorTowards(flightGroups_2[motherShip].startPoint, wp1, 0.5);
+		wp1 = vecUtils.orthogonalPointAtAngle(flightGroups_2[motherShip].startPoint, wp1, 2, angle * PI / 180)
+
+		//TIE launch (to target ship param 1)
+		{
+			let tiePos = flightGroups_2[motherShip].startPoint;
+
+			let newFg = new FlightGroup();
+			newFg.shipType = TIE_BOMBER;
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, false);
+			newFg.iff = IFF_IMPERIAL;
+			newFg.team = TEAM_IMPERIAL_3;
+			newFg.skill = SKILL_NOVICE;
+			newFg.player = 0;
+			newFg.setStartPoint(0, tiePos);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.arriveFromMotherShip = true;
+			newFg.motherShip = motherShip;
+			newFg.arrivalDelayMinutes = 0;
+			newFg.arrivalDelaySeconds = 5 + rand() % 5;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 3 + rand() % 2;
+			newFg.waveCount = 3;
+			newFg.warheads = WARHEADS_TORPEDO;
+			newFg.roleEnabled = false;
+
+			newFg.setArrivalCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, motherShip, MUST_ARRIVE, 7 + rand() % 25);
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, targetType1, targetType2, targetDetail1, targetDetail2, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0, wp1);
+			}
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+	}
+
+	//Desc: Generic fighters launching from Imp ship
+	impFighterLaunch(motherShip, targetType1, targetType2, targetDetail1, targetDetail2, angle)
+	{
+		let wp1 = new Vector3D();
+		wp1.x = flightGroups_2[motherShip].waypoints.WPRegion1[0].waypoints[0].x;
+		wp1.y = flightGroups_2[motherShip].waypoints.WPRegion1[0].waypoints[0].y;
+		wp1.z = flightGroups_2[motherShip].waypoints.WPRegion1[0].waypoints[0].z;
+
+		//wp1 = vecUtils.displaceVectorTowards(flightGroups_2[motherShip].startPoint, wp1, 0.5);
+
+		//wp1 = vecUtils.arbitraryOrthogonal(flightGroups_2[motherShip].startPoint);
+
+		wp1 = vecUtils.orthogonalPointAtAngle(flightGroups_2[motherShip].startPoint, wp1, 2, angle * PI / 180)
+		
+		//wp1 = vecUtils.setVectorMagnitude(wp1, 1);
+
+		//wp1.x += flightGroups_2[motherShip].startPoint.x;
+		//wp1.y += flightGroups_2[motherShip].startPoint.y;
+		//wp1.z += flightGroups_2[motherShip].startPoint.z;
+
+
+		//TIE launch (to target ship param 1)
+		{
+			let tiePos = flightGroups_2[motherShip].startPoint;
+
+			let newFg = new FlightGroup();
+			newFg.shipType = generator.getTIEFighterOrInterceptor();
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, false);
+			newFg.iff = IFF_IMPERIAL;
+			newFg.team = TEAM_IMPERIAL_3;
+			newFg.skill = SKILL_NOVICE;
+			newFg.player = 0;
+			newFg.setStartPoint(0, tiePos);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.arriveFromMotherShip = true;
+			newFg.motherShip = motherShip;
+			newFg.arrivalDelayMinutes = 0;
+			newFg.arrivalDelaySeconds = 5 + rand() % 5;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 3 + rand() % 2;
+			newFg.waveCount = 3;
+			newFg.warheads = WARHEADS_TORPEDO;
+			newFg.roleEnabled = false;
+
+			newFg.setArrivalCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, motherShip, MUST_ARRIVE, 7 + rand() % 25);
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, targetType1, targetType2, targetDetail1, targetDetail2, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0, wp1);
+			}
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+	}
+
+	//X-Wings etc launch if enemy ships arrive
+	rebelResponse_1()
+	{
+		{
+			let crafts = [ X_WING, Y_WING, Z95 ];
+			let craft = crafts[rand() % crafts.length];
+
+			let newFg = new FlightGroup();
+			newFg.shipType = craft;
+			newFg.name = "Green";
+			newFg.iff = IFF_REBEL;
+			newFg.team = TEAM_REBEL_1;
+			newFg.player = 0;
+			newFg.roleEnabled = true;
+			newFg.setStartPoint(0, new Vector3D(0, 0, 0));//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.startRegion_FromHyperspace = true;
+			newFg.arrivalDelayMinutes = 0;
+			newFg.arrivalDelaySeconds = 30;
+			newFg.warheads = WARHEADS_NO_WARHEADS;
+			newFg.hyperspaceDeparturePos = new Vector3D(0, 0, 0);
+			newFg.useHyperspaceDepart = false;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 2 + rand() % 3;
+			newFg.waveCount = 1 + rand() % 3;
+			newFg.markings = MARKINGS_GREEN;
+			newFg.roleEnabled = false;
+			newFg.specialCargo = "";
+			newFg.motherShip = generator.defiance;
+			newFg.arriveFromMotherShip = true;
+			newFg.departViaMothership = true;
+			newFg.skill = SKILL_ACE;
+
+			newFg.setArrivalCondition_2(CONDITION_AT_LEAST_ONE_OF, TARGET_IFF, REGION_1, IFF_IMPERIAL, MUST_ARRIVE, this.greenGroupDelayMinutes, this.greenGroupDelaySeconds);
+
+			newFg.abortMissionWhen = ABORT_NEVER;
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_IFF, TARGET_IFF, IFF_IMPERIAL, IFF_IMPERIAL, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0x01, new Vector3D(3, 3, 3));
+				orderUtils.addOrder(newFg, REGION_1, 1, ORDER_GO_HOME, TARGET_FLIGHT_GROUP, generator.defiance, generator.defiance, generator.defiance, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0, new Vector3D(0, 0, 0));
+			}
+
+			this.greenGroup = flightGroupCount;
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+	}
+
+	ywingResponse()
+	{
+		{
+			let newFg = new FlightGroup();
+			newFg.shipType = Y_WING;
+			newFg.name = "Gold";
+			newFg.iff = IFF_REBEL;
+			newFg.team = TEAM_REBEL_1;
+			newFg.player = 0;
+			newFg.roleEnabled = true;
+			newFg.setStartPoint(0, new Vector3D(0,0,0));//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.startRegion_FromHyperspace = true;
+			newFg.arrivalDelayMinutes = 0;
+			newFg.arrivalDelaySeconds = 30;
+			newFg.warheads = WARHEADS_HEAVY_ROCKET;
+			newFg.hyperspaceDeparturePos = new Vector3D(0, 0, 0);
+			newFg.useHyperspaceDepart = false;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 4;
+			newFg.waveCount = 3;
+			newFg.markings = MARKINGS_GOLD;
+			newFg.roleEnabled = false;
+			newFg.specialCargo = "";
+			newFg.motherShip = generator.defiance;
+			newFg.arriveFromMotherShip = true;
+			newFg.departViaMothership = true;
+			newFg.skill = SKILL_ACE;
+
+			newFg.setArrivalCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, this.starDestroyer, MUST_ARRIVE, 10.0);
+
+			newFg.abortMissionWhen = ABORT_NEVER;
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_IFF, TEAM_IMPERIAL_2, IFF_IMPERIAL, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0x01, new Vector3D(3, 3, 3));
+				orderUtils.addOrder(newFg, REGION_1, 1, ORDER_GO_HOME, TARGET_FLIGHT_GROUP, generator.defiance, generator.defiance, generator.defiance, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0, new Vector3D(0, 0, 0));
+			}
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+	}
+
+	//Gunboat / Transport attack
+	imperialAttack_2()
+	{
+		let transports_1 = true;
+		let transport_type = ESCORT_SHUTTLE;
+		let transport_warheads = WARHEADS_TORPEDO;
+		let transport_delay_minutes = 1;
+		let transports_1_craft_count = 2;
+		let transports_1_wave_count = 2;
+		let transport_delay_seconds = 25;
+		let transport_tgt = ATTACK_CAPITAL_SHIPS;
+
+		let gunboats_1 = true;
+		let gunboats_1_craft_count = 3;
+		let gunboats_1_wave_count = 2;
+		let gunboat_1_warheads = WARHEADS_NO_WARHEADS;
+		let gunboat_1_delay_minutes = 2;
+		let gunboat_1_delay_seconds = 0;
+		let gunboat_1_tgt = ATTACK_FIGHTERS;
+
+		let gunboats_2 = true;
+		let gunboats_2_craft_count = 3;
+		let gunboats_2_wave_count = 2;
+		let gunboat_2_warheads = WARHEADS_NO_WARHEADS;
+		let gunboat_2_delay_minutes = 2;
+		let gunboat_2_delay_seconds = 30;
+		let gunboat_2_tgt = ATTACK_FIGHTERS;
+		
+		//[Decide which set to use]
+
+		let set = rand() % 3;
+
+		//Set 1
+		if(set == 0)
+		{
+			//Transport
+			transports_1 = true;
+			transport_type = DELTA_TRANSPORT;
+			transports_1_craft_count = 2;
+			transports_1_wave_count = 2;
+			transport_warheads = WARHEADS_TORPEDO;
+			transport_delay_minutes = 1;
+			transport_delay_seconds = 25 + rand() % 30;
+			transport_tgt = ATTACK_CAPITAL_SHIPS;
+
+			//Gunboat 1
+			gunboats_1 = true;
+			gunboat_1_warheads = WARHEADS_MISSILE;
+			gunboats_1_craft_count = 3;
+			gunboats_1_wave_count = 2;
+			gunboat_1_delay_minutes = 0;
+			gunboat_1_delay_seconds = 30 + rand() % 30;
+			gunboat_1_tgt = ATTACK_FIGHTERS;
+
+			//Gunboat 2
+			gunboats_2 = true;
+			gunboat_2_warheads = WARHEADS_TORPEDO;
+			gunboats_2_craft_count = 3;
+			gunboats_2_wave_count = 2;
+			gunboat_2_delay_minutes = 1 + rand() % 2;
+			gunboat_2_delay_seconds = 25 + rand() % 30;
+			gunboat_2_tgt = ATTACK_CAPITAL_SHIPS;
+		}
+
+		if (set == 1)
+		{
+			//Gunboat 1
+			gunboats_1 = true;
+			gunboat_1_warheads = WARHEADS_MISSILE;
+			gunboats_1_craft_count = 4;
+			gunboats_1_wave_count = 3;
+			gunboat_1_delay_minutes = 0;
+			gunboat_1_delay_seconds = 30 + rand() % 30;
+			gunboat_1_tgt = ATTACK_FIGHTERS;
+
+			//Transport
+			let crafts = [ ESCORT_TRANSPORT, ASSAULT_TRANSPORT, ESCORT_SHUTTLE ];
+			let craft = crafts[rand() % crafts.length];
+			transports_1 = true;
+			transport_type = craft;
+			transports_1_craft_count = 2;
+			transports_1_wave_count = 2;
+			transport_warheads = WARHEADS_TORPEDO;
+			transport_delay_minutes = 1 + rand() % 3;
+			transport_delay_seconds = 25 + rand() % 30;
+			transport_tgt = ATTACK_CAPITAL_SHIPS;
+		}
+
+		if (set == 2)
+		{
+			//Gunboat 1
+			gunboats_1 = true;
+			gunboat_1_warheads = WARHEADS_MISSILE;
+			gunboats_1_craft_count = 4;
+			gunboats_1_wave_count = 3;
+			gunboat_1_delay_minutes = 0;
+			gunboat_1_delay_seconds = 30 + rand() % 30;
+			gunboat_1_tgt = ATTACK_FIGHTERS;
+
+			//Gunboat 2
+			gunboats_2 = true;
+			gunboat_2_warheads = WARHEADS_TORPEDO;
+			gunboats_2_craft_count = 3;
+			gunboats_2_wave_count = 2;
+			gunboat_2_delay_minutes = 1 + rand() % 2;
+			gunboat_2_delay_seconds = 25 + rand() % 30;
+			gunboat_2_tgt = ATTACK_CAPITAL_SHIPS;
+		}
+
+		let minClearence = 3.33;
+		let minDistToCentroidA = 1;//wp 1 min
+		let maxDistToCentroidA = 3;//wp 1 max
+		let minDistToCentroidB = 7;//Arrival min
+		let maxDistToCentroidB = 10;//Arrival max
+
+		let segment = vecUtils.generateConstrainedSegment_3(
+			new Vector3D(0, 0, 0),
+			[],
+			generator.avoidanceSegments,
+			minClearence,
+			minDistToCentroidA, maxDistToCentroidA,
+			minDistToCentroidB, maxDistToCentroidB
+		);
+
+		let segments =  vecUtils.generateParallelSegments(segment, 3, 1.0, 2.0, 1.5);
+
+		let departure = vecUtils.displaceVectorTowards(segments[0].B, segments[0].A, -3);
+		let departure2 = vecUtils.displaceVectorTowards(segments[1].B, segments[1].A, -3);
+		let departure3 = vecUtils.displaceVectorTowards(segments[2].B, segments[2].A, -3);
+
+		//Gunboats 1
+		if (gunboats_1)
+		{
+			let newFg = new FlightGroup();
+			newFg.shipType = GUNBOAT;
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, false);
+			newFg.iff = IFF_IMPERIAL;
+			newFg.team = TEAM_IMPERIAL_2;
+			newFg.player = 0;
+			newFg.roleEnabled = true;
+			newFg.setStartPoint(0, segments[0].B);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.startRegion_FromHyperspace = true;
+			newFg.arrivalDelayMinutes = 1;
+			newFg.arrivalDelaySeconds = 30;
+			newFg.hyperspaceDeparturePos = departure;
+			newFg.useHyperspaceDepart = false;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = gunboats_1_craft_count;
+			newFg.waveCount = gunboats_1_wave_count;
+			newFg.roleEnabled = false;
+			newFg.specialCargo = "";
+			newFg.skill = SKILL_OFFICER;
+			newFg.warheads = gunboat_1_warheads;
+
+			newFg.setArrivalCondition_2(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_ARRIVE, gunboat_1_delay_minutes, gunboat_1_delay_seconds);
+			//newFg.setDepartureCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, flightGroupCount, MUST_HAVE_50_PERCENT_SHIELDS, 0);
+
+			if (gunboat_1_tgt == ATTACK_FIGHTERS)
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_IFF, TEAM_REBEL_1, IFF_REBEL, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0x01, segments[0].A);
+			}
+			else if (gunboat_1_tgt == ATTACK_CAPITAL_SHIPS)
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_IFF, TEAM_REBEL_2, IFF_REBEL, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0x01, segments[0].A);
+			}
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		//Gunboats 2
+		if (gunboats_2)
+		{
+			let newFg = new FlightGroup();
+			newFg.shipType = GUNBOAT;
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, false);
+			newFg.iff = IFF_IMPERIAL;
+			newFg.team = TEAM_IMPERIAL_2;
+			newFg.player = 0;
+			newFg.roleEnabled = true;
+			newFg.setStartPoint(0, segments[1].B);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.startRegion_FromHyperspace = true;
+			newFg.arrivalDelayMinutes = 1;
+			newFg.arrivalDelaySeconds = 30;
+			newFg.hyperspaceDeparturePos = departure2;
+			newFg.useHyperspaceDepart = false;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = gunboats_2_craft_count;
+			newFg.waveCount = gunboats_2_wave_count;
+			newFg.roleEnabled = false;
+			newFg.specialCargo = "";
+			newFg.skill = SKILL_OFFICER;
+			newFg.warheads = gunboat_2_warheads;
+
+			newFg.setArrivalCondition_2(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_ARRIVE, gunboat_2_delay_minutes, gunboat_2_delay_seconds);
+			//newFg.setDepartureCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, flightGroupCount, MUST_HAVE_50_PERCENT_SHIELDS, 0);
+
+			if (gunboat_2_tgt == ATTACK_FIGHTERS)
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_IFF, TEAM_REBEL_1, IFF_REBEL, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0x01, segments[1].A);
+			}
+			else if (gunboat_2_tgt == ATTACK_CAPITAL_SHIPS)
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_IFF, TEAM_REBEL_2, IFF_REBEL, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0x01, segments[1].A);
+			}
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		//Transports
+		if(transports_1)
+		{
+			let newFg = new FlightGroup();
+			newFg.shipType = transport_type;
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, false);
+			newFg.iff = IFF_IMPERIAL;
+			newFg.team = TEAM_IMPERIAL_2;
+			newFg.player = 0;
+			newFg.roleEnabled = true;
+			newFg.setStartPoint(0, segments[2].B);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.startRegion_FromHyperspace = true;
+			newFg.arrivalDelayMinutes = 1;
+			newFg.arrivalDelaySeconds = 30;
+			newFg.hyperspaceDeparturePos = departure2;
+			newFg.useHyperspaceDepart = false;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = transports_1_craft_count;
+			newFg.waveCount = transports_1_wave_count;
+			newFg.roleEnabled = false;
+			newFg.specialCargo = "";
+			newFg.skill = SKILL_OFFICER;
+			newFg.warheads = transport_warheads;
+
+			newFg.setArrivalCondition_2(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_ARRIVE, transport_delay_minutes, transport_delay_seconds);
+			//newFg.setDepartureCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, flightGroupCount, MUST_HAVE_50_PERCENT_SHIELDS, 0);
+
+			if (transport_tgt == ATTACK_FIGHTERS)
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_IFF, TEAM_REBEL_1, IFF_REBEL, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0x01, segments[2].A);
+			}
+			else if (transport_tgt == ATTACK_CAPITAL_SHIPS)
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_IFF, TEAM_REBEL_2, IFF_REBEL, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0x01, segments[2].A);
+			}
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+	}
+	
+	//Main Star Destroyer type attack
+	imperialAttack_1()
+	{
+		let minClearence = 3.33;
+		let minDistToCentroidA = 1;//wp 1 min
+		let maxDistToCentroidA = 3;//wp 1 max
+		let minDistToCentroidB = 6;//Arrival min
+		let maxDistToCentroidB = 11;//Arrival max
+
+		let segment = vecUtils.generateConstrainedSegment_3(new Vector3D(0, 0, 0), [], generator.avoidanceSegments, minClearence, minDistToCentroidA, maxDistToCentroidA, minDistToCentroidB, maxDistToCentroidB);
+
+		let departure = new Vector3D();
+
+		//let segment = new Segment();
+		//let segments = vecUtils.generateSurroundingSegments_2(segment, 3, 0.2);
+
+		//departure = vecUtils.displaceVectorTowards(segments[0].B, segments[0].A, -3);
+
+		let crafts = [ VSD, ISD ];
+		let craft = crafts[rand() % crafts.length];
+
+		//Star Destroyer or VSD
+		{
+			let delay = utils.secondsToMinutes(10 + rand() % 75);
+
+			let newFg = new FlightGroup();
+			newFg.shipType = craft;
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, false);
+			newFg.iff = IFF_IMPERIAL;
+			newFg.team = TEAM_IMPERIAL_2;
+			newFg.player = 0;
+			newFg.roleEnabled = true;
+			newFg.setStartPoint(0, segment.B);//Jump to this point (at an angle depending on this and the 1st WP)
+			newFg.startRegion_FromHyperspace = true;
+			newFg.arrivalDelayMinutes = delay[0];
+			newFg.arrivalDelaySeconds = delay[1];
+			newFg.hyperspaceDeparturePos = segment.B;
+			newFg.useHyperspaceDepart = true;
+			newFg.startRegion = REGION_1;
+			newFg.shipCount = 1;
+			newFg.roleEnabled = false;
+			newFg.specialCargo = "";
+			newFg.skill = SKILL_OFFICER;
+
+			newFg.setArrivalCondition_2(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_ARRIVE, delay[0], delay[1]);
+			//newFg.setDepartureCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, flightGroupCount, MUST_HAVE_50_PERCENT_SHIELDS, 0);
+
+			newFg.abortMissionWhen = ABORT_50_PERCENT_SHIELDS;
+			let withdrawCondition = MUST_HAVE_50_PERCENT_SHIELDS;
+
+			if (rand() % 100 < 50)
+			{
+				newFg.abortMissionWhen = ABORT_0_PERCENT_SHIELDS;
+				withdrawCondition = MUST_HAVE_0_PERCENT_SHIELDS;
+			}
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_SS_PATROL_ATTACK, TARGET_IFF, TARGET_IFF, IFF_REBEL, IFF_REBEL, REGION_1, THROTTLE_20, SPEED_DEFAULT, 0, 0x01, segment.A);
+			}
+
+			this.starDestroyer = flightGroupCount;
+			this.capitalShip = flightGroupCount;
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		this.impBomberLaunch(this.starDestroyer, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_2, TEAM_REBEL_2, 45);
+		this.impFighterLaunch(this.starDestroyer, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_1, TEAM_REBEL_1, 90);
+		this.impFighterLaunch(this.starDestroyer, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_1, TEAM_REBEL_1, 120);
+
+		//impFighterLaunch(starDestroyer, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_1, TEAM_REBEL_1);
+		//impFighterLaunch(starDestroyer, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_3, TEAM_REBEL_3);
+	}
+
+	compile(difficulty)
+	{
+		let entryRegion2AngleAng1;
+		let entryRegion2AngleAng2;
+
+		//Convoy arrival
+		this.arrivalDelaySeconds = rand() % 60;
+		this.arrivalDelayMinutes = 4 + rand() % 3;
+
+		let crafts = [ X_WING, Z95, A_WING, Y_WING ];
+		let craft = crafts[rand() % crafts.length];
+
+		this.playerCraftType = craft;
+
+		this.aiSquadronSkill = SKILL_VETERAN;
+		this.aiSquadronShipCount = 2 + rand() % 3;
+
+		if (this.playerCraftType == Z95)
+		{
+			this.playerWarheads = WARHEADS_MISSILE;
+		}
+
+		if (this.playerCraftType == X_WING)
+		{
+			this.playerWarheads = WARHEADS_MISSILE;
+		}
+
+		if (this.playerCraftType == A_WING)
+		{
+			this.playerWarheads = WARHEADS_MISSILE;
+		}
+
+		if (this.playerCraftType == Y_WING)
+		{
+			this.playerWarheads = WARHEADS_TORPEDO;
+		}
+
+		mission.debriefText = " " + debrief.compile(0, 0, MISSION_TYPE_AWAIT);
+
+		let distances = [ DISTANCE_NEAR, DISTANCE_FAR, DISTANCE_VERY_FAR ];
+		let r = distances[rand() % distances.length];
+
+		let reg2StDist = 2.0;
+
+		if (r == DISTANCE_NEAR)
+		{
+			reg2StDist = 1.2 + utils.random_2(0, 0.5);
+		}
+		else if (r == DISTANCE_FAR)
+		{
+			reg2StDist = 2 + utils.random_2(0, 1);
+		}
+		else if (r == DISTANCE_VERY_FAR)
+		{
+			reg2StDist = 3 + utils.random_2(0, 2);
+		}
+
+		let initialBouyPosReg2 = new Vector3D(-reg2StDist, 0, 0);
+		let departBouyPosReg3 = new Vector3D((-reg2StDist) - 1, 0, 0);
+
+		let HyperAngPhi = rand() % 360;
+		let HyperAngTheta = rand() % 360;
+
+		//[Hangar launch player start position]
+		this.playerStartPoint = new Vector3D(0,0,0);
+		let playerStartWayPoint = new Vector3D();
+		let wingManStartPoint = new Vector3D();
+
+		this.playerStartPoint.x = 0;
+		this.playerStartPoint.y = 0;
+		this.playerStartPoint.z = 0;
+
+		let wingManPos = new Vector3D();
+
+		if (XWAMODE == 1)//XWAU mode
+		{
+			wingManPos = generator.commandShipPos.clone();
+
+			if (tourCommandShip == COMMAND_SHIP_DEFIANCE || tourCommandShip == COMMAND_SHIP_INDEPENDENCE)
+			{
+				this.playerStartPoint.x = generator.defiancePosOffset_XWAU.x;
+				this.playerStartPoint.y = generator.defiancePosOffset_XWAU.y;
+				this.playerStartPoint.z = generator.defiancePosOffset_XWAU.z;
+
+				wingManPos = generator.defiancePosOffset_XWAU.clone();
+			}
+
+			if (tourCommandShip == COMMAND_SHIP_LIBERTY)
+			{
+				this.playerStartPoint.x = generator.libertyPosOffset_XWAU.x;
+				this.playerStartPoint.y =  generator.libertyPosOffset_XWAU.y;
+				this.playerStartPoint.z = generator.libertyPosOffset_XWAU.z;
+
+				wingManPos = generator.libertyPosOffset_XWAU.clone();
+			}
+
+			wingManPos.x -= 0.02;
+			wingManPos.y -= 0.045;//Forward
+		}
+		else//XWA std mode
+		{
+			wingManPos = generator.commandShipPos.clone();
+
+			if (tourCommandShip == COMMAND_SHIP_DEFIANCE || tourCommandShip == COMMAND_SHIP_INDEPENDENCE)
+			{
+				this.playerStartPoint.x = generator.defiancePosOffset_Std.x;
+				this.playerStartPoint.y = generator.defiancePosOffset_Std.y;
+				this.playerStartPoint.z = generator.defiancePosOffset_Std.z;
+
+				wingManPos = generator.defiancePosOffset_Std;
+			}
+
+			if (tourCommandShip == COMMAND_SHIP_LIBERTY)
+			{
+				this.playerStartPoint.x = generator.libertyPosOffset_Std.x;
+				this.playerStartPoint.y = generator.libertyPosOffset_Std.y;
+				this.playerStartPoint.z = generator.libertyPosOffset_Std.z;
+
+				wingManPos = generator.libertyPosOffset_Std.clone();
+			}
+
+			wingManPos.x -= 0.02;
+			wingManPos.y -= 0.045;//Forward
+		}
+
+		let jumpCraft_1_StartPos = new Vector3D(0.5, 0, 0);
+
+		//[Hyperspace Depature & arrival positions]
+		let hyperBouy1 = new Vector3D(0, 0, 0);//Hyperbouy region 1 position, player depart (and player WP1)
+
+		let exitBouy = new Vector3D(2, 2, 2);
+		let distFromDefiance = 2;
+		let bouy1Position = new Vector3D(distFromDefiance, 0, 0);
+		let baseCentroid = new Vector3D(0, 0, 0);
+	
+		generator.generateRebelFleet_3();
+		generator.generateBackdrops();
+
+		//this.playerStartPoint.x = generator.defiancePosOffset_XWAU.x;
+		//this.playerStartPoint.y = generator.defiancePosOffset_XWAU.y;
+		//this.playerStartPoint.z = generator.defiancePosOffset_XWAU.z;
+
+		let playStartWp = new Vector3D();
+		playStartWp.x = this.playerStartPoint.x;
+		playStartWp.y = this.playerStartPoint.y;
+		playStartWp.z = this.playerStartPoint.z;
+		playStartWp.y -= 1;
+
+		let wingmanStartWp = new Vector3D();
+		wingmanStartWp.x = wingManPos.x;
+		wingmanStartWp.y = wingManPos.y;
+		wingmanStartWp.z = wingManPos.z;
+		wingmanStartWp.y -= 0.25;
+
+		//Compute hyperpoints for the strike craft
+		let strikeCraftStartPoints = vecUtils.generatePointsOnPlane(bouy1Position, 10, 0.23);
+		random_shuffle(strikeCraftStartPoints);
+
+		let strikeRegion2ExitPoints = vecUtils.generatePointsOnPlane(new Vector3D(-3.5, 0, 0), 10, 0.23);
+		random_shuffle(strikeRegion2ExitPoints);
+
+		this.playerCraftName = "Red";
+
+		//[Player FG]
+		{
+			let newFg = new FlightGroup();
+
+			newFg.shipType = this.playerCraftType;// getRandomRebelFighter();
+			newFg.name = this.playerCraftName;
+			newFg.iff = IFF_REBEL;
+			newFg.player = 1;
+			newFg.startPoint = this.playerStartPoint;
+			newFg.startRegion = REGION_1;
+			newFg.startRegion_FromHyperspace = false;
+			newFg.hyperspaceDeparturePos = new Vector3D(0.0, 0.0, 0.0);//Same as nav boy pos
+			newFg.shipCount = 1;
+			newFg.warheads = this.playerWarheads;
+			newFg.team = TEAM_REBEL_1;
+			newFg.mentionedInBriefing = true;
+			newFg.role = ROLE_STRIKE_CRAFT;
+			newFg.roleEnabled = false;
+			newFg.motherShip = generator.defiance;
+			newFg.departViaMothership = true;
+			newFg.arriveFromMotherShip = true;
+			newFg.wingmanGroup = 1;
+			newFg.radio = 0x01;
+
+			if (rand() % 100 < 50)
+			{
+				newFg.status1 = STATUS_DOUBLE_SHIELDS;
+			}
+
+			//[Setup player warhead choice]
+			if (rand() % 100 < 65)
+			{
+				let warheadTypes = [ 0, 1, 2, 3 ];
+				let i = warheadTypes[rand() % warheadTypes.length];
+
+				if (i == 0)
+				{
+					newFg.allow_adv_missiles = true;
+					newFg.allow_adv_torpedoes = true;
+					newFg.allow_rockets = true;
+					newFg.allow_space_bombs = true;
+					newFg.allow_missiles = true;
+					newFg.allow_torpedoes = true;
+				}
+
+				if (i == 1)
+				{
+					newFg.allow_rockets = true;
+					newFg.allow_space_bombs = true;
+					newFg.allow_missiles = true;
+					newFg.allow_torpedoes = true;
+				}
+
+				if (i == 2)
+				{
+					newFg.allow_rockets = true;
+					newFg.allow_space_bombs = true;
+				}
+
+				if (i == 3)
+				{
+					newFg.allow_missiles = true;
+					newFg.allow_torpedoes = true;
+				}
+			}
+
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_IFF, TARGET_IFF, IFF_IMPERIAL, IFF_IMPERIAL, 0, THROTTLE_20, SPEED_DEFAULT, 0, 0, playStartWp);
+			}
+
+			this.playerFlightGroup = flightGroupCount;
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		//[Player wingman group (Depart at Defiance)]
+
+		if (1)
+		{
+			let newFg = new FlightGroup();
+			newFg.shipType = this.playerCraftType;
+			newFg.name = "Red";
+			newFg.iff = IFF_REBEL;
+			newFg.skill = this.aiSquadronSkill;
+			newFg.player = 0;
+			newFg.startPoint = wingManPos;// Vector3D(-3.0, 0.5, 0.0));//FB LR UD
+			newFg.startRegion = REGION_1;
+			newFg.startRegion_FromHyperspace = false;
+			newFg.hyperspaceDeparturePos = new Vector3D(1,1,1);//Same as nav boy pos
+			newFg.useHyperspaceDepart = false;
+			newFg.shipCount = 1 + rand() % 2;
+			newFg.warheads = this.aiSquadronWarheads;
+			newFg.team = TEAM_REBEL_1;
+			newFg.mentionedInBriefing = true;
+			newFg.role = ROLE_COMMAND_SHIP;
+			newFg.roleEnabled = false;
+			newFg.radio = 0x01;
+			//newFg.departureTarget = 1;
+			newFg.motherShip = generator.defiance;
+			newFg.departViaMothership = true;
+			newFg.wingmanGroup = 1;
+			newFg.spacing = 1;
+			newFg.formation = FORMATION_VIC;
+
+			//Reg 1 order 1
+			{
+				//vector <Vector3D> waypoints;
+				//waypoints.push_back(Vector3D(wingManStartPoint.x, wingManStartPoint.y - 0.2, wingManStartPoint.z));
+
+				let waypoints = generator.generateWaypoints(new Vector3D(0, 0, 0), 3, 8);
+
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_CIRCLE, TARGET_NONE, TARGET_NONE, 0x0, 0x0, 0x01, THROTTLE_50, SPEED_DEFAULT, 0, 0, wingmanStartWp);
+				//flightGroups_2[flightGroupCount].ordersRegion1[0].orderSpecifics2 = 0x01;//Set number of loops to 1 (essential)
+
+				orderUtils.addOrder(newFg, REGION_1, 1, ORDER_ESCORT, TARGET_FLIGHT_GROUP, TARGET_FLIGHT_GROUP, this.playerFlightGroup, this.playerFlightGroup, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0, new Vector3D(wingmanStartWp.x, wingmanStartWp.y - 0.2, wingmanStartWp.z));
+				orderUtils.addOrder(newFg, REGION_1, 2, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_TEAM, TEAM_IMPERIAL_2, TEAM_IMPERIAL_2, REGION_1, THROTTLE_100, SPEED_DEFAULT, 0, 0, waypoints);
+
+				//Jump to attack from escort
+				orderUtils.jumpToOrder(newFg, MUST_ARRIVE, TEAM_IMPERIAL_2, TARGET_TEAM, CONDITION_AT_LEAST_ONE_OF, REGION_1, 2, REGION_1 + 1);
+			}
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		generator.getAvoidanceSegments(REGION_1);//Sequence
+		this.taskForceArrival();
+		generator.getAvoidanceSegments(REGION_1);//Sequence
+
+		//Decide the Imperial attack type and Rebel response
+		{
+			//this.star_destroyer_attack = false;
+			//this.starfighter_attack = false;
+			//this.frigate_attack = false;
+
+			this.greenGroupDelaySeconds = 10 + rand() % 50;
+
+			let attack_types = [ ENEMY_STARDESTROYER_ATTACK, ENEMY_FIGHTER_ATTACK, ENEMY_FRIGATE_ATTACK ];
+			let type = attack_types[rand() % attack_types.length];
+
+			if (type == ENEMY_STARDESTROYER_ATTACK)
+			{
+				this.imperialAttack_1();
+				this.ywingResponse();
+				this.star_destroyer_attack = true;
+				this.rebelResponse_1();
+			}
+
+			if (type == ENEMY_FIGHTER_ATTACK)
+			{
+				this.imperialAttack_2();
+				this.starfighter_attack = true;
+				this.rebelResponse_1();
+			}
+
+			if (type == ENEMY_FRIGATE_ATTACK)
+			{
+				let crafts = [ STRIKE_CRUISER, FRIGATE, MODIFIED_FRIGATE ];
+				this.warshipClass =  crafts[rand() % crafts.length];
+
+				this.TIELaunchSS()
+				//imperialAttack_3();
+				this.frigate_attack = true;
+				this.rebelResponse_1();
+			}
+		}
+
+		//Goal
+		{
+			flightGroups_2[generator.defiance].goal1 = MUST_BE_DESTROYED;
+			flightGroups_2[generator.defiance].must1 = MUST_NOT;
+			flightGroups_2[generator.defiance].goal_1_main_text = "Our commandship: destroyed";
+			flightGroups_2[generator.defiance].goal_1_complete_text = "Our commandship: destroyed";
+			flightGroups_2[generator.defiance].goal_1_fail_text = "Our commandship: destroyed";
+		}
+
+
+
+
+		////////////////////////////////
+		//Mission description
+		{
+			mission.description = "# ";
+
+			let str = "";
+
+			if (flightGroups_2[this.playerFlightGroup].shipType == X_WING || flightGroups_2[this.playerFlightGroup].shipType == A_WING)
+			{
+				str = "For this mission you will fly an " + generator.getShipString(flightGroups_2[this.playerFlightGroup].shipType) + " designated " + flightGroups_2[this.playerFlightGroup].name + " 1." + "\n" ;
+			}
+			else//A or An
+			{
+				str = "For this mission you will fly a " + generator.getShipString(flightGroups_2[this.playerFlightGroup].shipType) + " designated " + flightGroups_2[this.playerFlightGroup].name + " 1." + "\n\n" ;
+			}
+
+			let wingMen = [];
+			let wingManCount = 0;
+
+			for (var a = 0; a < flightGroupCount; a++)
+			{
+				if (a == this.playerFlightGroup)
+				{
+					continue;
+				}
+
+				if (flightGroups_2[a].wingmanGroup == flightGroups_2[this.playerFlightGroup].wingmanGroup)
+				{
+					wingManCount++;
+					wingMen.push(generator.getShipString(flightGroups_2[a].shipType) + " " + flightGroups_2[a].name);
+				}
+			}
+
+			if (wingManCount == 0)
+			{
+				str += "You will have no wingmen. \n\n";
+			}
+			else
+			{
+				str += "Your wingmen consist of: \n ";
+
+				for (var a = 0; a < wingMen.length; a++)
+				{
+					str += "  -" + wingMen[a] + "\n";
+				}
+
+				str += "\n";
+			}
+
+			if (flightGroups_2[this.playerFlightGroup].warheads != WARHEADS_NO_WARHEADS)
+			{
+				str += "You will carry a standard load of " + generator.getWarheadString(flightGroups_2[this.playerFlightGroup].warheads) + ". \n\n";
+			}
+			else
+			{
+				str += "You will carry no warheads.\n\n";
+			}
+
+			str += "Cover our commandship until the task force arrives.";
+
+			mission.description += str;
+		}
+
+
+		this.radioMessages();
+		this.briefing();
+	}
 };
 
 class Generator
@@ -6048,6 +7998,9 @@ class Generator
 	containerType_2 = CONT_B;
 	
 	hyperBouy01;
+
+	rebelSS_2 = MEDIUM_TRANSPORT;
+	rebelSS_3 = MEDIUM_TRANSPORT;
 
 	gunboats_1_skill;
 	gunboats_1_waves;
@@ -8011,6 +9964,156 @@ class Generator
 		}	
 	}
 
+	generateRebelFleet_3()
+	{
+		this.commandShipPos = new Vector3D(0, 0, 0);// vecUtils.toCartesan(90, 45, utils.random_2(0.5, 1.6));
+
+		//[Command ship]
+		if (1)
+		{
+			let newFg = new FlightGroup();
+
+			if (tourCommandShip == COMMAND_SHIP_LIBERTY)
+			{
+				newFg.shipType = MC80;
+				mission.commandShipName = "Liberty";
+			}
+
+			if (tourCommandShip == COMMAND_SHIP_DEFIANCE)
+			{
+				newFg.shipType = MC80A;
+				mission.commandShipName = "Defiance";
+			}
+
+			if (tourCommandShip == COMMAND_SHIP_INDEPENDENCE)
+			{
+				newFg.shipType = MC80A;
+				mission.commandShipName = "Independence";
+			}
+
+			this.commandShipType = newFg.shipType;
+			
+			newFg.name = mission.commandShipName;
+			newFg.iff = IFF_REBEL;
+			newFg.player = 0;
+			newFg.setStartPoint(REGION_1, this.commandShipPos);// Vector3D(-3.0, 0.5, 0.0));//FB LR UD
+			newFg.startRegion = REGION_1;
+			newFg.startRegion_FromHyperspace = false;
+			//newFg.hyperspaceDeparturePos = new Vector3D(10.0, 0.0, 0.0);//Same as nav boy pos
+			//newFg.useHyperspaceDepart = true;
+			newFg.shipCount = 1;
+			newFg.warheads = WARHEADS_NO_WARHEADS;
+			newFg.team = TEAM_REBEL_2;
+			newFg.mentionedInBriefing = false;
+			newFg.role = ROLE_COMMAND_SHIP;
+			newFg.roleEnabled = true;
+
+			//[Region 1 waypoints]
+
+			let wp1 = generator.getDesiredStartAngle(new Vector3D(10, 0, 0), 90, 0);
+			newFg.setWayPoint(REGION_1, 0, 0, wp1);
+
+			orderUtils.addOrder(newFg, REGION_1, 0, ORDER_SS_PATROL_ATTACK, TARGET_IFF, TARGET_IFF, IFF_IMPERIAL, IFF_IMPERIAL, REGION_1, THROTTLE_0, SPEED_DEFAULT, 0, 0x01, wp1);
+			orderUtils.addOrder(newFg, REGION_1, 1, ORDER_SS_HOLD_STATION, TARGET_IFF, TARGET_IFF, IFF_REBEL, IFF_REBEL, REGION_1, THROTTLE_0, SPEED_DEFAULT, 0, 0x01, wp1);
+
+			this.defiance = flightGroupCount;
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}
+
+		let backPoint = new Vector3D(0, 5, 0);
+		let frontPoint = new Vector3D(0, -5, 0);
+
+		let points = vecUtils.generatePoints2(backPoint, frontPoint, 7, 0.25, 3);
+
+		//Ship 1
+		{
+			let newFg = new FlightGroup();
+
+			let startPoint = points[0];
+			this.rebelFleetShipPositions.push(startPoint);
+
+			{
+				newFg = new FlightGroup();
+	
+				let crafts = [ ASSAULT_FRIGATE, MC40A, FRIGATE, CORVETTE, MEDIUM_TRANSPORT ];
+				let craftType = crafts[rand() % crafts.length];
+
+				newFg.shipType = craftType;
+
+				newFg.name = this.getSuitableName(newFg.shipType, IFF_REBEL, 0);// getSuitableName(newFg.shipType, IFF_REBEL, false);;
+				newFg.iff = IFF_REBEL;
+				newFg.player = 0;
+				newFg.setStartPoint(REGION_1, startPoint);// Vector3D(-3.0, 0.5, 0.0));//FB LR UD
+				newFg.startRegion = REGION_1;
+				newFg.startRegion_FromHyperspace = false;
+				//newFg.hyperspaceDeparturePos = new Vector3D(10.0, 0.0, 0.0);//Same as nav boy pos
+				//newFg.useHyperspaceDepart = true;
+				newFg.shipCount = 1;
+				newFg.warheads = WARHEADS_NO_WARHEADS;
+				newFg.team = TEAM_REBEL_2;
+				newFg.mentionedInBriefing = false;
+
+				let wp1 = this.getDesiredStartAngle(startPoint, 90, 0);
+				newFg.setWayPoint(REGION_1, 0, 0, wp1);
+
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_SS_PATROL_ATTACK, TARGET_IFF, TARGET_IFF, IFF_IMPERIAL, IFF_IMPERIAL, REGION_1, THROTTLE_0, SPEED_DEFAULT, 0, 0x01, wp1);
+				orderUtils.addOrder(newFg, REGION_1, 1, ORDER_SS_HOLD_STATION, TARGET_IFF, TARGET_IFF, IFF_REBEL, IFF_REBEL, REGION_1, THROTTLE_0, SPEED_DEFAULT, 0, 0x01, wp1);
+				
+				this.rebelFleetShips.push(flightGroupCount);
+
+				this.rebelSS_2 = craftType;
+
+				flightGroups_2[flightGroupCount] = newFg;
+				flightGroupCount++;
+			}
+		}
+
+		//Ship 2
+		{
+			let newFg = new FlightGroup();
+
+			let startPoint = points[1];
+			this.rebelFleetShipPositions.push(startPoint);
+
+			{
+				newFg = new FlightGroup();
+		
+				let crafts = [ ASSAULT_FRIGATE, MC40A, FRIGATE, CORVETTE, MEDIUM_TRANSPORT ];
+				let craftType = crafts[rand() % crafts.length];
+
+				this.rebelSS_3 = craftType;
+
+				newFg.shipType = craftType;
+				
+				newFg.name = this.getSuitableName(newFg.shipType, IFF_REBEL, 0);// getSuitableName(newFg.shipType, IFF_REBEL, false);;
+				newFg.iff = IFF_REBEL;
+				newFg.player = 0;
+				newFg.setStartPoint(REGION_1, startPoint);// Vector3D(-3.0, 0.5, 0.0));//FB LR UD
+				newFg.startRegion = REGION_1;
+				newFg.startRegion_FromHyperspace = false;
+				newFg.hyperspaceDeparturePos = new Vector3D(10.0, 0.0, 0.0);//Same as nav boy pos
+				newFg.useHyperspaceDepart = true;
+				newFg.shipCount = 1;
+				newFg.warheads = WARHEADS_NO_WARHEADS;
+				newFg.team = TEAM_REBEL_2;
+				newFg.mentionedInBriefing = false;
+
+				let wp1 = this.getDesiredStartAngle(startPoint, 90, 0);
+				newFg.setWayPoint(REGION_1, 0, 0, wp1);
+
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_SS_PATROL_ATTACK, TARGET_IFF, TARGET_IFF, IFF_IMPERIAL, IFF_IMPERIAL, REGION_1, THROTTLE_0, SPEED_DEFAULT, 0, 0x01, wp1);
+				orderUtils.addOrder(newFg, REGION_1, 1, ORDER_SS_HOLD_STATION, TARGET_IFF, TARGET_IFF, IFF_REBEL, IFF_REBEL, REGION_1, THROTTLE_0, SPEED_DEFAULT, 0, 0x01, wp1);
+		
+				this.rebelFleetShips.push(flightGroupCount);
+
+				flightGroups_2[flightGroupCount] = newFg;
+				flightGroupCount++;
+			}
+		}
+	}
+
 	getTIE()
 	{
 		let ships = [];
@@ -8055,10 +10158,18 @@ class Generator
 		{
 			missionType3.compile();
 		}
+
+		if(type == MISSION_TYPE_AWAIT)
+		{
+			missionType4.compile();
+		}
 	}
 
 	generate(n)
 	{
+		//this.compileMissionType(MISSION_TYPE_AWAIT);
+		//return;
+
 		//First N missions are mutually exclusive
 		if(n == 0)
 		{
@@ -8071,6 +10182,10 @@ class Generator
 		else if(n == 2)
 		{
 			this.compileMissionType(types[2])
+		}
+		else if(n == 3)
+		{
+			this.compileMissionType(types[3])
 		}
 		else//Others totally randomly selected
 		{
