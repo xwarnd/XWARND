@@ -6162,7 +6162,6 @@ class MissionType4_Await
 			mission.messages.push(curMsg);
 		}
 
-		/*
 		if(this.star_destroyer_attack)
 		{
 			let curMsg = new InflightMessage();
@@ -6182,7 +6181,7 @@ class MissionType4_Await
 			curMsg.targetQualifier_1 = MUST_ARRIVE;
 			mission.messages.push(curMsg);
 		}
-		*/
+		
 
 		if (this.starfighter_attack)
 		{
@@ -6224,7 +6223,7 @@ class MissionType4_Await
 			mission.messages.push(curMsg);
 		}
 
-		if (this.frigate_attack || this.star_destroyer_attack)
+		if (this.frigate_attack)
 		{
 			let curMsg = new InflightMessage();
 
@@ -6246,6 +6245,33 @@ class MissionType4_Await
 			curMsg.condition_2 = CONDITION_100_PERCENT_OF;
 			curMsg.target_2 = TARGET_TEAM;
 			curMsg.detail_2 = TEAM_IMPERIAL_1;
+			curMsg.targetQualifier_2 = MUST_COME_AND_GO;
+
+			mission.messages.push(curMsg);
+		}
+
+		if (this.star_destroyer_attack)
+		{
+			let curMsg = new InflightMessage();
+
+			let msgs = [ INFLIGHT_GREAT_WORK_YOUVE_BEATEN_OFF_THE_IMPERIAL_ATTACK, INFLIGHT_WELL_DONE, INFLIGHT_SUPERB_WORK, INFLIGHT_EXCELLENT_WORK, INFLIGHT_GOOD_WORK ];
+			let msg = msgs[rand() % msgs.length];
+
+			curMsg.wavFileRef = msg;
+
+			curMsg.message = generator.getInflightString(curMsg.wavFileRef);
+
+			curMsg.delaySeconds = rand() % 3;
+			curMsg.conditionRegion_1 = REGION_1;
+			curMsg.condition_1 = CONDITION_100_PERCENT_OF;
+			curMsg.target_1 = TARGET_TEAM;
+			curMsg.detail_1 = TEAM_IMPERIAL_2;
+			curMsg.targetQualifier_1 = MUST_COME_AND_GO;
+
+			curMsg.conditionRegion_2 = REGION_1;
+			curMsg.condition_2 = CONDITION_100_PERCENT_OF;
+			curMsg.target_2 = TARGET_TEAM;
+			curMsg.detail_2 = TEAM_IMPERIAL_3;
 			curMsg.targetQualifier_2 = MUST_COME_AND_GO;
 
 			mission.messages.push(curMsg);
@@ -6827,16 +6853,19 @@ class MissionType4_Await
 			if(tourCommandShip == COMMAND_SHIP_LIBERTY)
 			{
 				strs.push("Defend the Liberty from attack.");
+				strs.push("Protect the Liberty.");
 			}
 
 			if(tourCommandShip == COMMAND_SHIP_DEFIANCE)
 			{
 				strs.push("Defend the Defiance from attack.");
+				strs.push("Protect the Defiance.");
 			}
 
 			if(tourCommandShip == COMMAND_SHIP_INDEPENDENCE)
 			{
 				strs.push("Defend the Independence from attack.");
+				strs.push("Protect the Independence.");
 			}
 
 			briefingWrapper.addSpecificBriefingText(str, currentTime);
@@ -7127,7 +7156,6 @@ class MissionType4_Await
 		//wp1.x += flightGroups_2[motherShip].startPoint.x;
 		//wp1.y += flightGroups_2[motherShip].startPoint.y;
 		//wp1.z += flightGroups_2[motherShip].startPoint.z;
-
 
 		//TIE launch (to target ship param 1)
 		{
@@ -7580,6 +7608,11 @@ class MissionType4_Await
 
 	compile(difficulty)
 	{
+		
+		this.star_destroyer_attack = false;
+		this.starfighter_attack = false;
+		this.frigate_attack = false;
+		
 		let entryRegion2AngleAng1;
 		let entryRegion2AngleAng2;
 
@@ -10167,9 +10200,6 @@ class Generator
 
 	generate(n)
 	{
-		//this.compileMissionType(MISSION_TYPE_AWAIT);
-		//return;
-
 		//First N missions are mutually exclusive
 		if(n == 0)
 		{
