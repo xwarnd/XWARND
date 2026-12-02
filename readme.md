@@ -2,7 +2,7 @@
 
 ## Description
 
-A browser app to generate random campaigns for X-Wing Alliance.
+An offline browser app to generate random campaigns for X-Wing Alliance.
 
 ## Features
 
@@ -12,7 +12,7 @@ A browser app to generate random campaigns for X-Wing Alliance.
 ## Requirements
 
 - Any common web browser
-- X-Wing Alliance game
+- X-Wing Alliance game or XWAU 2025
 
 ## Usage
 
