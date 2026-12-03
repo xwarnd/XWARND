@@ -2180,9 +2180,16 @@ class MissionType1_Seize_Container
 		{
 			let newFg = new FlightGroup();
 
-			newFg.shipType = generator.getRandomRebelFighter();
+			newFg.shipType = generator.getRandomRebelFighter_2();
 			newFg.name = "Red";
+
+			if(newFg.shipType == CORELLIAN_TRANSPORT)
+			{
+				newFg.name = generator.getSuitableName(CORELLIAN_TRANSPORT, IFF_REBEL, true);
+			}
+
 			this.playerCraftName = newFg.name;
+
 			newFg.iff = IFF_REBEL;
 			newFg.player = 1;
 
@@ -3628,7 +3635,7 @@ class MissionType2_SS_Recovery
 		{
 			let newFg = new FlightGroup();
 
-			newFg.shipType = generator.getRandomRebelFighter();
+			newFg.shipType = generator.getRandomRebelFighter_2();
 			newFg.name = "Red";
 			this.playerCraftName = newFg.name;
 			newFg.iff = IFF_REBEL;
@@ -6133,24 +6140,18 @@ class MissionType4_Await
 			newFg.player = 0;
 			newFg.startRegion = REGION_1;
 			newFg.formation = FORMATION_VIC;
-			newFg.team = TEAM_IMPERIAL_1;
+			newFg.team = TEAM_IMPERIAL_3;
 			newFg.spacing = 2;
 			newFg.role = ROLE_SECONDARY_TARGET;
 			newFg.roleEnabled = false;
 			newFg.shipCount = shipCount;
 			newFg.waveCount = waves;
 
-			if (shipType == ESCORT_SHUTTLE || shipType == ASSAULT_TRANSPORT || shipType == ESCORT_TRANSPORT)
-			{
-				newFg.shipCount = 1;
-				newFg.waveCount = 1;
-			}
-
 			newFg.skill = skill;
 			newFg.warheads = warheads;
 
 			{
-				newFg.setArrivalCondition_2(CONDITION_100_PERCENT_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_HAVE_ARRIVED_IN_REGION, arrivalDelayMinutes, arrivalDelaySeconds);
+				newFg.setArrivalCondition_2(CONDITION_100_PERCENT_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_ARRIVE, arrivalDelayMinutes, arrivalDelaySeconds);
 			}
 
 			newFg.setStartPoint(REGION_2, segment.A);
@@ -6171,7 +6172,6 @@ class MissionType4_Await
 			flightGroupCount++;
 		}	
 	}
-
 
 	radioMessages()
 	{
@@ -6694,7 +6694,6 @@ class MissionType4_Await
 			flightGroupCount++;
 		}
 	}
-
 
 	generateRandomPoints(count, minX, maxX, minY, maxY, minDistance)
 	{
@@ -8016,9 +8015,9 @@ class MissionType4_Await
 			if (type != ENEMY_FIGHTER_ATTACK)
 			{
 				let waves = 1 + rand() % 3;
-				let shipCount = 2 + rand() % 4;
+				let shipCount = 2 + (rand() % 4);
 
-				let MS = utils.secondsToMinutes(60 + (rand() % 300));
+				let MS = utils.secondsToMinutes(60 + (rand() % 245));
 				let delayMinutes = MS[0];
 				let delaySeconds = MS[1];
 
@@ -8029,7 +8028,7 @@ class MissionType4_Await
 
 				if(rand() % 100 < 50)
 				{
-					let warheadChoice = [ WARHEADS_ADV_MISSILE, WARHEADS_MISSILE];
+					let warheadChoice = [ WARHEADS_NO_WARHEADS, WARHEADS_ADV_MISSILE, WARHEADS_MISSILE];
 					warheads = warheadChoice[rand() %warheadChoice.length];
 
 					target = ATTACK_FIGHTERS;
@@ -8557,6 +8556,14 @@ class Generator
 		var n = 1 + rand() % 4;//xw yw aw
 		if (n == 4) { n = 14; }//z95
 		return n;
+	}
+
+	getRandomRebelFighter_2()
+	{
+		let crafts = [ X_WING, Y_WING, A_WING, Z95, CORELLIAN_TRANSPORT ];
+		let craftType = crafts[rand() % crafts.length];
+
+		return craftType;
 	}
 
 	addMissiles(percentageChance)
