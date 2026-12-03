@@ -376,7 +376,7 @@ class GenericDebrief
 				"You protected the capture operation. ",
 				"You held off the Imperials long enough for recovery craft to complete its mission. ",
 				"You helped with the recovery operation. ",
-				"You were instrumental to the operation. "
+				"You were instrumental to the recovery operation. "
 			];
 
 			let achievements =
@@ -1996,7 +1996,7 @@ class MissionType1_Seize_Container
 			this.gunboats_1_primary_tgt = this.TGT_TEAM_REBEL;
 			this.gunboats_1_arrival_condition =this. ARRIVAL_PLAYER;
 			this.gunboats_1_waves = 1 + rand() % 2;
-			this.gunboats_1_ship_count = 1 + rand() % 2;
+			this.gunboats_1_ship_count = 1 + rand() % 4;
 			this.gunboats_1_skill = SKILL_NOVICE;
 			this.gunboats_1_warheads = WARHEADS_NO_WARHEADS;
 
@@ -2018,8 +2018,8 @@ class MissionType1_Seize_Container
 			this.arrivals = [ this.ARRIVAL_STORM_UNIT_DOCKED, this.ARRIVAL_STORM_UNIT ];
 			this.gunboats_2_arrival_condition = this.arrivals[rand() % this.arrivals.length];
 
-			this.gunboats_2_waves = 2;
-			this.gunboats_2_ship_count = 2;
+			this.gunboats_2_wavess = 1 + rand() % 2;
+			this.gunboats_2_ship_count = 1 + rand() % 3;
 			this.gunboats_2_skill = SKILL_NOVICE;
 
 			this.gunboats_2_warheads = WARHEADS_NO_WARHEADS;
@@ -3442,7 +3442,7 @@ class MissionType2_SS_Recovery
 			this.gunboats_1_craft = craft;
 			this.gunboats_1_primary_tgt = this.TGT_TEAM_REBEL;
 			this.gunboats_1_arrival_condition = this.ARRIVAL_PLAYER;
-			this.gunboats_1_waves = 1 + rand() % 2;
+			this.gunboats_1_waves = 1 + rand() % 4;
 			this.gunboats_1_ship_count = 1 + rand() % 3;
 
 			//Only one craft if dangerous
@@ -3474,8 +3474,8 @@ class MissionType2_SS_Recovery
 			let arrivals = [ this.ARRIVAL_STORM_UNIT_DOCKED, this.ARRIVAL_STORM_UNIT ];
 			this.gunboats_2_arrival_condition = arrivals[rand() % arrivals.length];
 
-			this.gunboats_2_waves = 2;
-			this.gunboats_2_ship_count = 2;
+			this.gunboats_2_waves = 1 + rand() % 2;
+			this.gunboats_2_ship_count = 1 + rand() % 4;
 			this.gunboats_2_skill = SKILL_NOVICE;
 
 			this.gunboats_2_warheads = WARHEADS_NO_WARHEADS;
@@ -3757,7 +3757,6 @@ class MissionType2_SS_Recovery
 			newFg.spacing = 2;
 			newFg.role = ROLE_PRIMARY_TARGET;
 			newFg.cargo = generator.randomCargo_1("");
-
 			newFg.goal1 = MUST_BE_BAGGED;
 			newFg.roleEnabled = true;
 
@@ -4401,7 +4400,7 @@ class MissionType3_Base_Attack
 
 				briefingWrapper.addSpecificBriefingText("Alliance " + craftType + " " + name + pt_1, 7);
 
-				if (rand() % 100 < 0)
+				if (rand() % 100 < 50)
 				{
 					briefingWrapper.addSpecificBriefingText("Protect the " + name + " as it completes its attack.", 13.5);
 				}
@@ -4435,8 +4434,13 @@ class MissionType3_Base_Attack
 
 				briefingWrapper.addIcon(flightGroups_2[this.stationTies].shipType, icon8_ref, IFF_IMPERIAL, iconDir8, tiePos[0], tiePos[1], 20.0);
 
+
+				let strs = [ "Beware of the bases compliment of TIEs.", "Stay alert for enemy starfighters.", "Be ready to engage Imperial fighters." ];
+				let str = strs[rand() % strs.length];
+
+
 				briefingWrapper.doHighlightIcon(icon8_ref, 0, 21.0);
-				briefingWrapper.addSpecificBriefingText("Beware of the bases compliment of TIEs", 20.25);
+				briefingWrapper.addSpecificBriefingText(str, 20.25);
 			}
 
 			//Final txt
@@ -4449,7 +4453,7 @@ class MissionType3_Base_Attack
 
 				briefingWrapper.doHighlightIcon(icon2_ref, 0, 25.5);
 				briefingWrapper.doHighlightIcon(icon3_ref, 0, 27);
-				briefingWrapper.doHighlightIcon(icon1_ref, 0, 29.5);
+				briefingWrapper.doHighlightIcon(icon1_ref, 0, 28.5);
 
 				briefingWrapper.addSpecificBriefingText(pt_1 + pt_2, 25.25);
 			}
@@ -6103,6 +6107,72 @@ class MissionType4_Await
 	starDestroyer;
 	greenGroup;
 
+	//Another gunboat or transport attack
+	additionalImpAttack(shipType, skill, waves, shipCount, warheads, arrivalDelayMinutes, arrivalDelaySeconds, attack_type)
+	{
+		//shipType = GUNBOAT;
+		skill = SKILL_OFFICER;
+		//shipCount = 3;
+		//warheads = WARHEADS_TORPEDO;
+		//arrivalDelay = 30;
+
+		let minClearence = 0.45;
+		let minDistToCentroidA = 2.5;//wp 1 min
+		let maxDistToCentroidA = 3;//wp 1 max
+		let minDistToCentroidB = 4;//Arrival min
+		let maxDistToCentroidB = 8.5;//Arrival max
+
+		generator.getAvoidanceSegments(REGION_1);//Sequence
+		let segment = vecUtils.generateConstrainedSegment(new Vector3D(0,0,0), generator.getAvoidancePoints(REGION_2),	generator.avoidanceSegments, 2, 5, 0.22, 5);
+
+		{
+			let newFg = new FlightGroup();
+			newFg.shipType = shipType;
+			newFg.iff = IFF_IMPERIAL;
+			newFg.name = generator.getSuitableName(newFg.shipType, IFF_IMPERIAL, 0);
+			newFg.player = 0;
+			newFg.startRegion = REGION_1;
+			newFg.formation = FORMATION_VIC;
+			newFg.team = TEAM_IMPERIAL_1;
+			newFg.spacing = 2;
+			newFg.role = ROLE_SECONDARY_TARGET;
+			newFg.roleEnabled = false;
+			newFg.shipCount = shipCount;
+			newFg.waveCount = waves;
+
+			if (shipType == ESCORT_SHUTTLE || shipType == ASSAULT_TRANSPORT || shipType == ESCORT_TRANSPORT)
+			{
+				newFg.shipCount = 1;
+				newFg.waveCount = 1;
+			}
+
+			newFg.skill = skill;
+			newFg.warheads = warheads;
+
+			{
+				newFg.setArrivalCondition_2(CONDITION_100_PERCENT_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_HAVE_ARRIVED_IN_REGION, arrivalDelayMinutes, arrivalDelaySeconds);
+			}
+
+			newFg.setStartPoint(REGION_2, segment.A);
+			newFg.hyperspaceDeparturePos = segment.A;
+
+			if(attack_type == ATTACK_FIGHTERS)
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_1, TEAM_REBEL_1, 0, THROTTLE_100, SPEED_DEFAULT, 0, 0, segment.B);
+			}
+			else
+			{
+				orderUtils.addOrder(newFg, REGION_1, 0, ORDER_ATTACK_TARGETS, TARGET_TEAM, TARGET_TEAM, TEAM_REBEL_2, TEAM_REBEL_2, 0, THROTTLE_100, SPEED_DEFAULT, 0, 0, segment.B);
+			}
+
+			this.gunboats1 = flightGroupCount;
+
+			flightGroups_2[flightGroupCount] = newFg;
+			flightGroupCount++;
+		}	
+	}
+
+
 	radioMessages()
 	{
 		{
@@ -6182,7 +6252,6 @@ class MissionType4_Await
 			mission.messages.push(curMsg);
 		}
 		
-
 		if (this.starfighter_attack)
 		{
 			let curMsg = new InflightMessage();
@@ -6497,7 +6566,8 @@ class MissionType4_Await
 			newFg.useHyperspaceDepart = true;
 			newFg.startRegion = REGION_1;
 			newFg.shipCount = 1;
-			newFg.roleEnabled = false;
+			newFg.roleEnabled = true;
+			newFg.role = ROLE_PRIMARY_TARGET;
 
 			newFg.setArrivalCondition(CONDITION_AT_LEAST_ONE_OF, TARGET_FLIGHT_GROUP, REGION_1, this.playerFlightGroup, MUST_ARRIVE, warship_arrival_delay);
 
@@ -7571,7 +7641,8 @@ class MissionType4_Await
 			newFg.useHyperspaceDepart = true;
 			newFg.startRegion = REGION_1;
 			newFg.shipCount = 1;
-			newFg.roleEnabled = false;
+			newFg.roleEnabled = true;
+			newFg.role = ROLE_PRIMARY_TARGET;
 			newFg.specialCargo = "";
 			newFg.skill = SKILL_OFFICER;
 
@@ -7940,6 +8011,42 @@ class MissionType4_Await
 				this.frigate_attack = true;
 				this.rebelResponse_1();
 			}
+
+			//Additional enemy attack
+			if (type != ENEMY_FIGHTER_ATTACK)
+			{
+				let waves = 1 + rand() % 3;
+				let shipCount = 2 + rand() % 4;
+
+				let MS = utils.secondsToMinutes(60 + (rand() % 300));
+				let delayMinutes = MS[0];
+				let delaySeconds = MS[1];
+
+				let shipType = GUNBOAT;
+
+				let warheads;
+				let target;
+
+				if(rand() % 100 < 50)
+				{
+					let warheadChoice = [ WARHEADS_ADV_MISSILE, WARHEADS_MISSILE];
+					warheads = warheadChoice[rand() %warheadChoice.length];
+
+					target = ATTACK_FIGHTERS;
+				}
+				else
+				{
+					let warheadChoice = [ WARHEADS_TORPEDO, WARHEADS_HEAVY_ROCKET, WARHEADS_ADV_TORPEDO];
+					warheads = warheadChoice[rand() %warheadChoice.length];
+
+					target = ATTACK_CAPITAL_SHIPS;
+
+					let crafts = [ ASSAULT_TRANSPORT, GUNBOAT, ESCORT_TRANSPORT, ESCORT_SHUTTLE ];
+					shipType = crafts[rand() % crafts.length];
+				}
+
+				this.additionalImpAttack(shipType, 0, waves, shipCount, warheads, delayMinutes, delaySeconds, target);
+			}
 		}
 
 		//Goal
@@ -7950,9 +8057,6 @@ class MissionType4_Await
 			flightGroups_2[generator.defiance].goal_1_complete_text = "Our commandship: destroyed";
 			flightGroups_2[generator.defiance].goal_1_fail_text = "Our commandship: destroyed";
 		}
-
-
-
 
 		////////////////////////////////
 		//Mission description
